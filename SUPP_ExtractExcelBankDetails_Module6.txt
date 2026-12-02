@@ -1,0 +1,143 @@
+Public Function SUPP_ExtractExcelBankDetails( _
+    ByVal requestRef As String, _
+    ByRef sortCode As String, _
+    ByRef accountNumber As String, _
+    ByRef workbookURL As String, _
+    ByRef workbookName As String, _
+    ByRef resultDetails As String) As Boolean
+
+    On Error GoTo ErrorHandler
+
+    Dim db As DAO.Database
+    Dim rs As DAO.Recordset
+    Dim xl As Object
+    Dim wb As Object
+    Dim ws As Object
+    Dim foundCell As Object
+    Dim sql As String
+    Dim candidateCount As Long
+    Dim candidateName As String
+    Dim candidateURL As String
+    Dim rawValue As String
+
+    sortCode = vbNullString
+    accountNumber = vbNullString
+    workbookURL = vbNullString
+    workbookName = vbNullString
+    resultDetails = vbNullString
+    SUPP_ExtractExcelBankDetails = False
+
+    Set db = CurrentDb
+
+    'SharePoint's linked-library Name field can contain:
+    'filename.ext#https://...# rather than just filename.ext.
+    'Use the folder path to retrieve candidates, then inspect a clean name.
+    'Do not depend on the File Type metadata.
+    sql = "SELECT [Name], [Encoded Absolute URL] " & _
+          "FROM [RequestFolders] " & _
+          "WHERE [Path] LIKE '*" & Replace(requestRef, "'", "''") & "*'"
+
+    Set rs = db.OpenRecordset(sql, dbOpenSnapshot)
+    candidateCount = 0
+
+    Do While Not rs.EOF
+        candidateName = CStr(Nz(rs.Fields("Name").Value, vbNullString))
+        If InStr(candidateName, "#") > 0 Then
+            candidateName = Left$(candidateName, InStr(candidateName, "#") - 1)
+        End If
+        candidateName = Trim$(candidateName)
+        candidateURL = Trim$(CStr(Nz(rs.Fields("Encoded Absolute URL").Value, vbNullString)))
+
+        If LCase$(Right$(candidateName, 5)) = ".xlsx" And _
+           InStr(1, candidateName, "External Supplier Form", vbTextCompare) > 0 Then
+            candidateCount = candidateCount + 1
+            workbookName = candidateName
+            workbookURL = candidateURL
+        End If
+        rs.MoveNext
+    Loop
+
+    If candidateCount = 0 Then
+        resultDetails = "External Supplier Form was not found."
+        GoTo CleanExit
+    ElseIf candidateCount > 1 Then
+        resultDetails = "More than one External Supplier Form was found. No workbook was selected."
+        workbookURL = vbNullString
+        workbookName = vbNullString
+        GoTo CleanExit
+    End If
+
+    rs.Close
+    Set rs = Nothing
+
+    If Len(workbookURL) = 0 Then
+        resultDetails = "The External Supplier Form URL is blank."
+        GoTo CleanExit
+    End If
+
+    Set xl = CreateObject("Excel.Application")
+    xl.Visible = False
+    xl.DisplayAlerts = False
+    xl.ScreenUpdating = False
+
+    Set wb = xl.Workbooks.Open(workbookURL, 0, True, , , , True)
+
+    For Each ws In wb.Worksheets
+
+        Set foundCell = Nothing
+        Set foundCell = ws.UsedRange.Find( _
+            What:="Sort Code", LookIn:=-4163, LookAt:=2, _
+            SearchOrder:=1, SearchDirection:=1, MatchCase:=False)
+
+        If Not foundCell Is Nothing Then
+            rawValue = CStr(foundCell.Offset(0, 1).Text)
+            If Len(SUPP_NormaliseBankValue(rawValue)) = 6 Then
+                sortCode = SUPP_NormaliseBankValue(rawValue)
+            Else
+                sortCode = SUPP_NormaliseBankValue(foundCell.Offset(0, 1).Value2)
+            End If
+        End If
+
+        Set foundCell = Nothing
+        Set foundCell = ws.UsedRange.Find( _
+            What:="Account Number", LookIn:=-4163, LookAt:=2, _
+            SearchOrder:=1, SearchDirection:=1, MatchCase:=False)
+
+        If Not foundCell Is Nothing Then
+            rawValue = CStr(foundCell.Offset(0, 1).Text)
+            If Len(SUPP_NormaliseBankValue(rawValue)) = 8 Then
+                accountNumber = SUPP_NormaliseBankValue(rawValue)
+            Else
+                accountNumber = SUPP_NormaliseBankValue(foundCell.Offset(0, 1).Value2)
+            End If
+        End If
+
+        If Len(sortCode) = 6 And Len(accountNumber) = 8 Then Exit For
+    Next ws
+
+    If Len(sortCode) = 6 And Len(accountNumber) = 8 Then
+        resultDetails = "Both bank details were extracted from the External Supplier Form."
+        SUPP_ExtractExcelBankDetails = True
+    Else
+        resultDetails = "The workbook opened, but one or both bank details could not be extracted."
+    End If
+
+CleanExit:
+    On Error Resume Next
+    If Not wb Is Nothing Then wb.Close False
+    If Not xl Is Nothing Then xl.Quit
+    If Not rs Is Nothing Then rs.Close
+    Set foundCell = Nothing
+    Set ws = Nothing
+    Set wb = Nothing
+    Set xl = Nothing
+    Set rs = Nothing
+    Set db = Nothing
+    Exit Function
+
+ErrorHandler:
+    resultDetails = "Excel extraction error " & Err.Number & ": " & Err.Description
+    SUPP_ExtractExcelBankDetails = False
+    Resume CleanExit
+
+End Function

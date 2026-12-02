@@ -241,7 +241,6 @@ End If
 End If
 End If
 End If
-End If
 
 
 DoCmd.SetWarnings True
@@ -398,7 +397,7 @@ On Error Resume Next
 'MsgBox (Me.LstVal)
 'MsgBox (Me.LstImp)
 'MsgBox (Me.LstAX)
-
+ 
 If Me.LstVal < Me.LstImp Then
 'MsgBox ("TEST1")
 MsgBox ("Not Validated")
@@ -541,7 +540,7 @@ If dataAreaID <> "26" And dataAreaID <> "27" And dataAreaID <> "29" And dataArea
     Exit Sub
 End If
 
-TradeAgreementPath = "\\Sbseaxlfs01\" & dataAreaID & "\Trade_Agreement_Upload\"
+TradeAgreementPath = "\Sbseaxlfs01\" & dataAreaID & "\Trade_Agreement_Upload\"
 TradeAgreementFile = TradeAgreementPath & "TradeAgreement_" & Format(Now(), "yyyy-mmm-dd_") & Format(Me.SeqID, "000") & ".xlsx"
 
 If Dir(TradeAgreementPath, vbDirectory) = "" Then
@@ -553,9 +552,6 @@ DoCmd.TransferSpreadsheet acExport, 10, "TradeAgreement", TradeAgreementFile, Tr
 
 If Err.Description <> "" Then
     MsgBox Err.Description, vbExclamation, "Trade Agreement Export"
-Else
-    ' Clean the separate Trade Agreement upload as well.
-    CleanExcelFileText TradeAgreementFile
 End If
 
 End Sub
@@ -980,10 +976,10 @@ Next itemKey
 ' ============================================================
 ' TEXT CLEANUP
 ' ============================================================
-' Clean text values on every exported worksheet after all other
-' post-export changes have been applied.
+' Clean only the three approved data columns.
+' Header rows and all other worksheets/columns are left untouched.
 wsError = "Text cleansing"
-CleanWorkbookText xlBook
+CleanExportTextColumns xlBook
 
 ' ============================================================
 ' SAVE AND CLOSE
@@ -1040,86 +1036,64 @@ End Sub
 ' ============================================================
 ' EXPORT TEXT CLEANSING
 ' ============================================================
-' Applies to text values only. Numeric values, dates and formulas
-' are left untouched.
+' Cleans text values only in:
+'   Item_Main!C2:C(last row)  A_NameAlias
+'   Item_Main!P2:P(last row)  R_Name
+'   Product!D2:D(last row)    Product Name
 '
-' Removes non-breaking spaces (CHAR(160)), control characters,
-' zero-width characters, trademark/copyright/registered symbols,
-' and other non-ASCII characters.
-'
-' Common typographic punctuation is converted to standard ASCII
-' equivalents before unsupported characters are removed.
-Private Sub CleanWorkbookText(ByVal xlBook As Object)
+' Row 1 headers and all other cells are deliberately excluded.
+Private Sub CleanExportTextColumns(ByVal xlBook As Object)
 
-    Dim ws As Object
-    Dim usedCells As Object
-    Dim cell As Object
+    Dim wsMain As Object
+    Dim wsProduct As Object
+    Dim lastRow As Long
+    Dim r As Long
+    Dim currentValue As Variant
 
-    For Each ws In xlBook.Worksheets
+    Set wsMain = xlBook.Worksheets("Item_Main")
+    Set wsProduct = xlBook.Worksheets("Product")
 
-        Set usedCells = ws.UsedRange
+    ' Item_Main column C: A_NameAlias, data only.
+    lastRow = wsMain.Cells(wsMain.Rows.Count, "C").End(-4162).Row
 
-        For Each cell In usedCells.Cells
+    For r = 2 To lastRow
+        currentValue = wsMain.Cells(r, "C").Value
 
-            If Not cell.HasFormula Then
-                If VarType(cell.Value) = vbString Then
-                    cell.Value = CleanExportText(CStr(cell.Value))
-                End If
+        If Not IsError(currentValue) Then
+            If VarType(currentValue) = vbString Then
+                wsMain.Cells(r, "C").Value = CleanExportText(CStr(currentValue))
             End If
+        End If
+    Next r
 
-        Next cell
+    ' Item_Main column P: R_Name, data only.
+    lastRow = wsMain.Cells(wsMain.Rows.Count, "P").End(-4162).Row
 
-        Set usedCells = Nothing
+    For r = 2 To lastRow
+        currentValue = wsMain.Cells(r, "P").Value
 
-    Next ws
+        If Not IsError(currentValue) Then
+            If VarType(currentValue) = vbString Then
+                wsMain.Cells(r, "P").Value = CleanExportText(CStr(currentValue))
+            End If
+        End If
+    Next r
 
-End Sub
+    ' Product column D: Product Name, data only.
+    lastRow = wsProduct.Cells(wsProduct.Rows.Count, "D").End(-4162).Row
 
+    For r = 2 To lastRow
+        currentValue = wsProduct.Cells(r, "D").Value
 
-' Opens and cleans a standalone Excel export, such as the separate
-' Trade Agreement upload.
-Private Sub CleanExcelFileText(ByVal ExcelFile As String)
+        If Not IsError(currentValue) Then
+            If VarType(currentValue) = vbString Then
+                wsProduct.Cells(r, "D").Value = CleanExportText(CStr(currentValue))
+            End If
+        End If
+    Next r
 
-    Dim cleanApp As Object
-    Dim cleanBook As Object
-    Dim cleanErrorNumber As Long
-    Dim cleanErrorDescription As String
-
-    On Error GoTo CleanFileError
-
-    Set cleanApp = CreateObject("Excel.Application")
-    cleanApp.DisplayAlerts = False
-    cleanApp.Visible = False
-
-    Set cleanBook = cleanApp.Workbooks.Open(ExcelFile)
-
-    CleanWorkbookText cleanBook
-
-    cleanBook.Save
-    cleanBook.Close False
-    cleanApp.Quit
-
-    Set cleanBook = Nothing
-    Set cleanApp = Nothing
-
-    Exit Sub
-
-CleanFileError:
-
-    cleanErrorNumber = Err.Number
-    cleanErrorDescription = Err.Description
-
-    On Error Resume Next
-
-    If Not cleanBook Is Nothing Then cleanBook.Close False
-    If Not cleanApp Is Nothing Then cleanApp.Quit
-
-    Set cleanBook = Nothing
-    Set cleanApp = Nothing
-
-    MsgBox "The Trade Agreement file was exported, but its text cleansing failed." & _
-           vbCrLf & "Error " & cleanErrorNumber & ": " & cleanErrorDescription, _
-           vbExclamation, "Trade Agreement Text Cleansing"
+    Set wsMain = Nothing
+    Set wsProduct = Nothing
 
 End Sub
 
@@ -1183,6 +1157,3 @@ Private Function CleanExportText(ByVal inputText As String) As String
     CleanExportText = outputText
 
 End Function
-
-
-

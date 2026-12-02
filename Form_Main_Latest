@@ -1,0 +1,1188 @@
+Option Compare Database
+
+Private Sub ButtonSysUp_Click()
+
+   Dim strPasswd
+
+    strPasswd = InputBox("Enter Password", "Update Sys Info")
+
+    'Check to see if there is any entry made to input box, or if
+    'cancel button is pressed. If no entry made then exit sub.
+
+    If strPasswd = "" Or strPasswd = Empty Then
+        MsgBox "No Input Provided", vbInformation, "Required Data"
+        Exit Sub
+    End If
+
+    'If correct password is entered open form
+    'If incorrect password entered give message and exit sub
+
+    If strPasswd = "ax" Then
+            
+    DoCmd.OpenForm "SysUpdate"
+    
+    Else
+        MsgBox "Sorry, you do not have access to this form", vbOKOnly, "Important Information"
+        Exit Sub
+    End If
+
+
+End Sub
+
+'Import from item template'
+Private Sub ButtonImp_Click()
+
+If DCount("*", "SourceDocumentTrim") = 0 Then
+MsgBox ("Missing Company")
+
+Else
+
+DoCmd.SetWarnings False
+
+DoCmd.OpenQuery "EmptySourceDocumentData"
+DoCmd.OpenQuery "EmptyS21ItemCodesAX"
+DoCmd.OpenQuery "AppendSourceDocumentData"
+DoCmd.OpenQuery "AppendS21ItemCodesAX"
+
+DoCmd.RunSQL "UPDATE SysInfo Set LastImport = Now()"
+Forms!main.Refresh
+MsgBox ("Import Complete")
+
+DoCmd.SetWarnings True
+
+End If
+
+End Sub
+
+
+'Validate imported data'
+Private Sub ButtonVal_Click()
+
+If Me.LstImp < Me.LstVal Or DCount("*", "SourceDocumentData") = 0 Then
+
+MsgBox ("Import Data")
+
+Else
+
+If DCount("*", "CompanyPassFail") > 1 Then
+MsgBox ("Failed Company Validation")
+
+Else
+
+If DCount("*", "AllPassFail", "ItemTypeVal = 'Fail'") > 0 Then
+MsgBox ("Failed Company Validation")
+
+Else
+
+If DCount("*", "AllPassFail", "CompanyVal = 'Fail'") > 0 Then
+MsgBox ("Failed Company Validation")
+
+Else
+
+If DCount("*", "AllPassFail", "SiteVal = 'Fail'") > 0 Then
+MsgBox ("Failed Site Validation")
+
+Else
+
+If DCount("*", "AllPassFail", "ItemDescVal = 'Fail'") > 0 Then
+MsgBox ("Failed Item Description Validation")
+
+Else
+
+If DCount("*", "AllPassFail", "ItemDescLenVal = 'Fail'") > 0 Then
+MsgBox ("Failed Item Description Length (>60 Char)")
+
+Else
+
+
+If DCount("*", "AllPassFail", "Sys21ItemCodeVal = 'Fail'") > 0 Then
+MsgBox ("Failed S21 Item Code Validation")
+
+Else
+
+If DCount("*", "AllPassFail", "CategoryVal = 'Fail'") > 0 Then
+MsgBox ("Failed Category Heirachy Validation")
+
+Else
+
+If DCount("*", "AllPassFail", "CustGrpVal = 'Fail'") > 0 Then
+MsgBox ("Failed Customer Group Validation")
+
+Else
+
+If DCount("*", "AllPassFail", "S21ItemExistVal = 'Fail'") > 0 Then
+MsgBox ("Failed S21 Item Exist Validation")
+
+Else
+
+If DCount("*", "AllPassFail", "SupplierVal = 'Fail'") > 0 Then
+MsgBox ("Failed AX Supplier Validation")
+
+Else
+
+If DCount("*", "AllPassFail", "VatGrpVal = 'Fail'") > 0 Then
+MsgBox ("Failed VAT Group Validation")
+
+Else
+
+If DCount("*", "AllPassFail", "WHSLocVal = 'Fail'") > 0 Then
+MsgBox ("Failed Warehouse Location Validation")
+
+Else
+
+If DCount("*", "AllPassFail", "StockUoMVal = 'Fail'") > 0 Then
+MsgBox ("Failed Stock UOM Validation")
+
+Else
+
+If DCount("*", "AllPassFail", "PurchUoMVal = 'Fail'") > 0 Then
+MsgBox ("Failed Purch UOM Validation")
+
+Else
+
+If DCount("*", "AllPassFail", "AXItemCatVal = 'Fail'") > 0 Then
+MsgBox ("Failed Item Category Validation")
+
+Else
+
+If DCount("*", "AllPassFail", "AXItemGroupVal = 'Fail'") > 0 Then
+MsgBox ("Failed Item Group Validation")
+
+Else
+
+If DCount("*", "AllPassFail", "ExistingAXItemCodeVal = 'Fail'") > 0 Then
+MsgBox ("Failed Existing AX Item Validation")
+
+Else
+
+If DCount("*", "AllPassFail", "PurchPriceNumVal = 'Fail'") > 0 Then
+MsgBox ("Failed Purch Price Number Validation")
+
+Else
+
+If DCount("*", "AllPassFail", "ItemPackSizeNumVal = 'Fail'") > 0 Then
+MsgBox ("Failed Pack Size Number Validation")
+
+Else
+
+If DCount("*", "AllPassFail", "NetWeightNumVal = 'Fail'") > 0 Then
+MsgBox ("Failed Net Weight Number Validation")
+
+Else
+
+
+If DCount("*", "AllPassFail", "GTINVal = 'Fail'") > 0 Then
+MsgBox ("Failed GTIN Validation")
+
+Else
+
+If DCount("*", "AllPassFail", "UomSeqGrpIdVal = 'Fail'") > 0 Then
+MsgBox ("Failed UoMSeqGrp Validation")
+
+Else
+
+
+If DCount("*", "AllPassFail", "PurchPriceNumVal = 'Warning'") > 0 Then
+MsgBox ("Missing Purch Price")
+
+End If
+
+If DCount("*", "AllPassFail", "ItemPackSizeNumVal = 'Warning'") > 0 Then
+MsgBox ("Missing Pack Size")
+
+End If
+
+If DCount("*", "AllPassFail", "NetWeightNumVal = 'Warning'") > 0 Then
+MsgBox ("Missing Net Weight")
+
+End If
+
+If DCount("*", "AllPassFail", "GTINVal = 'Warning'") > 0 Then
+MsgBox ("Missing GTIN or already Exists In That Company")
+DoCmd.OpenForm "GTIN"
+
+End If
+
+If DCount("*", "UoMConvCheck", "Check = 'Check'") > 0 Then
+MsgBox ("Check UoM Conversion")
+DoCmd.OpenForm "UoMCheck"
+
+End If
+
+
+DoCmd.SetWarnings False
+
+DoCmd.RunSQL "UPDATE SysInfo Set LastValidate = Now()"
+Forms!main.Refresh
+DoCmd.OpenForm "Validation"
+MsgBox ("Validation Complete")
+
+
+End If
+End If
+End If
+End If
+End If
+End If
+End If
+End If
+End If
+End If
+End If
+End If
+End If
+End If
+End If
+End If
+End If
+End If
+End If
+End If
+End If
+End If
+End If
+End If
+
+
+DoCmd.SetWarnings True
+
+End Sub
+
+'Open Validation Check'
+Private Sub ValChck_Click()
+
+DoCmd.OpenForm "Validation"
+
+End Sub
+
+
+
+
+
+Private Sub ButtonUoM_Click()
+
+If Me.LstVal < Me.LstImp Then
+
+MsgBox ("Not Validated")
+
+Else
+
+DoCmd.OpenForm "UoMCheck"
+
+End If
+
+
+End Sub
+
+
+'Update AX ID'
+Private Sub ButtonUpAxId_Click()
+
+If Me.LstVal < Me.LstImp Then
+
+MsgBox ("Not Validated")
+
+Else
+
+DoCmd.SetWarnings False
+
+If DCount("*", "ExistingAXItemRelease") > 0 Then
+DoCmd.RunSQL "UPDATE SysInfo Set LastItemUpdate = Now()"
+DoCmd.OpenForm "AXItemCheck"
+MsgBox ("Update Complete")
+Forms!main.Refresh
+
+DoCmd.SetWarnings True
+
+Else
+
+Dim strAXID As String
+
+strAXID = InputBox("Please Enter Next AX Item Code", "AX Item Code")
+
+
+    If strAXID = "" Or strAXID = Empty Or Len(strAXID) <> 6 Or DCount("*", "ItemsLive", "Item = '" & strAXID & "'") > 0 Then
+        MsgBox "Invalid AX Code", vbInformation, "Required Data"
+        Exit Sub
+    End If
+
+DoCmd.SetWarnings False
+
+    Dim db As DAO.Database
+    Dim rs As DAO.Recordset
+    Dim sql As String
+    Dim i As Long
+    
+    Set db = CurrentDb
+
+    ' Clear the NewAXItemCode column (in case you want to run this more than once)
+    sql = "UPDATE NewAXItems Set NewAXItemCode = Null"
+    db.Execute sql
+
+    ' Open your table with the Transaction_Ref and NewAXItemCode fields
+    Set rs = db.OpenRecordset("NewAXItems")
+
+    ' Zero the counter
+    i = strAXID - 1
+
+    ' Start the loop (set it to end when it gets to the last record)
+    Do While Not rs.EOF
+
+        ' Only update NewAXItemCodes that haven't got a value yet
+        If IsNull(rs!NewAXItemCode) Then
+
+            ' Push the counter on
+            i = i + 1
+            
+            ' Update New Items with AX code
+            sql = "UPDATE NewAXItems Set NewAXItemCode = " & i & " WHERE NewAXItems.RecID = '" & rs!RecID & "'"
+                 
+            db.Execute sql
+
+        End If
+
+        ' Move to the next record
+        rs.MoveNext
+
+    Loop
+
+    'clean up
+    rs.Close
+    Set rs = Nothing
+    Set db = Nothing
+
+DoCmd.SetWarnings True
+
+'Add in New AX Item check
+
+If DCount("*", "NewAXItemCodeCheck") > 0 Then
+MsgBox ("AX Item Code(s) Already Exist")
+
+Else
+
+DoCmd.SetWarnings False
+
+DoCmd.RunSQL "UPDATE SysInfo Set LastItemUpdate = Now()"
+DoCmd.OpenForm "AXItemCheck"
+MsgBox ("Update Complete")
+Forms!main.Refresh
+
+End If
+End If
+End If
+
+DoCmd.SetWarnings True
+
+End Sub
+
+Private Sub ButtonUpSearchName_Click()
+
+If Me.LstAX < Me.LstVal Then
+
+MsgBox ("AX Item Codes Not Updated")
+
+Else
+
+DoCmd.OpenForm "SearchNameUpdate"
+
+End If
+
+End Sub
+
+'Export to BIS template'
+Private Sub ButtonExp_Click()
+
+On Error Resume Next
+'MsgBox ("TEST0")
+
+'MsgBox (Me.LstVal)
+'MsgBox (Me.LstImp)
+'MsgBox (Me.LstAX)
+
+If Me.LstVal < Me.LstImp Then
+'MsgBox ("TEST1")
+MsgBox ("Not Validated")
+
+Else
+
+If Me.LstAX < Me.LstVal Then
+'MsgBox ("TEST2")
+MsgBox ("AX Item Codes Not Updated")
+
+Else
+
+If Me.LstAX < Me.LstExp Then
+'MsgBox ("TEST3")
+MsgBox ("Already Exported")
+
+Else
+
+DoCmd.SetWarnings False
+
+If IsDate(DLookup("[LastExport]", "SysInfo", "format([LastExport], 'dd/mm/yyyy') <> Date()")) Then
+DoCmd.RunSQL "Update SysInfo set LastExport = Now()"
+DoCmd.RunSQL "Update SysInfo set SequenceNumber = 1"
+
+DoCmd.TransferSpreadsheet acExport, 10, "Item-Main", Me.OutLoc & Me.Filename & Format(Now(), "yyyy-mmm-dd_") & Format(Me.SeqID, "000") & ".xlsx", True
+If Err.Description <> "" Then MsgBox (Err.Description)
+DoCmd.TransferSpreadsheet acExport, 10, "Item-MainExist", Me.OutLoc & Me.Filename & Format(Now(), "yyyy-mmm-dd_") & Format(Me.SeqID, "000") & ".xlsx", True
+If Err.Description <> "" Then MsgBox (Err.Description)
+DoCmd.TransferSpreadsheet acExport, 10, "Item-OrderSettings", Me.OutLoc & Me.Filename & Format(Now(), "yyyy-mmm-dd_") & Format(Me.SeqID, "000") & ".xlsx", True
+If Err.Description <> "" Then MsgBox (Err.Description)
+DoCmd.TransferSpreadsheet acExport, 10, "Item-InventModule", Me.OutLoc & Me.Filename & Format(Now(), "yyyy-mmm-dd_") & Format(Me.SeqID, "000") & ".xlsx", True
+If Err.Description <> "" Then MsgBox (Err.Description)
+DoCmd.TransferSpreadsheet acExport, 10, "Item-UoM", Me.OutLoc & Me.Filename & Format(Now(), "yyyy-mmm-dd_") & Format(Me.SeqID, "000") & ".xlsx", True
+If Err.Description <> "" Then MsgBox (Err.Description)
+DoCmd.TransferSpreadsheet acExport, 10, "Item-Prices", Me.OutLoc & Me.Filename & Format(Now(), "yyyy-mmm-dd_") & Format(Me.SeqID, "000") & ".xlsx", True
+If Err.Description <> "" Then MsgBox (Err.Description)
+DoCmd.TransferSpreadsheet acExport, 10, "ApprovedSupplier", Me.OutLoc & Me.Filename & Format(Now(), "yyyy-mmm-dd_") & Format(Me.SeqID, "000") & ".xlsx", True
+If Err.Description <> "" Then MsgBox (Err.Description)
+DoCmd.TransferSpreadsheet acExport, 10, "GTIN", Me.OutLoc & Me.Filename & Format(Now(), "yyyy-mmm-dd_") & Format(Me.SeqID, "000") & ".xlsx", True
+If Err.Description <> "" Then MsgBox (Err.Description)
+DoCmd.TransferSpreadsheet acExport, 10, "LocationUpdate", Me.OutLoc & Me.Filename & Format(Now(), "yyyy-mmm-dd_") & Format(Me.SeqID, "000") & ".xlsx", True
+If Err.Description <> "" Then MsgBox (Err.Description)
+DoCmd.TransferSpreadsheet acExport, 10, "Item-InventBatch", Me.OutLoc & Me.Filename & Format(Now(), "yyyy-mmm-dd_") & Format(Me.SeqID, "000") & ".xlsx", True
+If Err.Description <> "" Then MsgBox (Err.Description)
+DoCmd.TransferSpreadsheet acExport, 10, "Product", Me.OutLoc & Me.Filename & Format(Now(), "yyyy-mmm-dd_") & Format(Me.SeqID, "000") & ".xlsx", True
+If Err.Description <> "" Then MsgBox (Err.Description)
+DoCmd.TransferSpreadsheet acExport, 10, "UOMSeqID", Me.OutLoc & Me.Filename & Format(Now(), "yyyy-mmm-dd_") & Format(Me.SeqID, "000") & ".xlsx", True
+If Err.Description <> "" Then MsgBox (Err.Description)
+DoCmd.TransferSpreadsheet acExport, 10, "CrossReference", Me.OutLoc & Me.Filename & Format(Now(), "yyyy-mmm-dd_") & Format(Me.SeqID, "000") & ".xlsx", True
+If Err.Description <> "" Then MsgBox (Err.Description)
+DoCmd.TransferSpreadsheet acExport, 10, "TradeAgreement", Me.OutLoc & Me.Filename & Format(Now(), "yyyy-mmm-dd_") & Format(Me.SeqID, "000") & ".xlsx", True
+If Err.Description <> "" Then MsgBox (Err.Description)
+
+ExportTradeAgreementUpload
+
+PostProcessOriginalExport Me.OutLoc & Me.Filename & Format(Now(), "yyyy-mmm-dd_") & Format(Me.SeqID, "000") & ".xlsx"
+
+DoCmd.RunSQL "UPDATE SysInfo Set SequenceNumber = SequenceNumber + 1"
+MsgBox ("Export Complete")
+Forms!main.Refresh
+
+DoCmd.SetWarnings True
+
+Else
+
+'MsgBox ("TEST4")
+DoCmd.SetWarnings False
+
+'MsgBox (Me.Filename)
+DoCmd.TransferSpreadsheet acExport, 10, "Item-Main", Me.OutLoc & Me.Filename & Format(Now(), "yyyy-mmm-dd_") & Format(Me.SeqID, "000") & ".xlsx", True
+If Err.Description <> "" Then MsgBox (Err.Description)
+DoCmd.TransferSpreadsheet acExport, 10, "Item-MainExist", Me.OutLoc & Me.Filename & Format(Now(), "yyyy-mmm-dd_") & Format(Me.SeqID, "000") & ".xlsx", True
+If Err.Description <> "" Then MsgBox (Err.Description)
+DoCmd.TransferSpreadsheet acExport, 10, "Item-OrderSettings", Me.OutLoc & Me.Filename & Format(Now(), "yyyy-mmm-dd_") & Format(Me.SeqID, "000") & ".xlsx", True
+If Err.Description <> "" Then MsgBox (Err.Description)
+DoCmd.TransferSpreadsheet acExport, 10, "Item-InventModule", Me.OutLoc & Me.Filename & Format(Now(), "yyyy-mmm-dd_") & Format(Me.SeqID, "000") & ".xlsx", True
+If Err.Description <> "" Then MsgBox (Err.Description)
+DoCmd.TransferSpreadsheet acExport, 10, "Item-UoM", Me.OutLoc & Me.Filename & Format(Now(), "yyyy-mmm-dd_") & Format(Me.SeqID, "000") & ".xlsx", True
+If Err.Description <> "" Then MsgBox (Err.Description)
+DoCmd.TransferSpreadsheet acExport, 10, "Item-Prices", Me.OutLoc & Me.Filename & Format(Now(), "yyyy-mmm-dd_") & Format(Me.SeqID, "000") & ".xlsx", True
+If Err.Description <> "" Then MsgBox (Err.Description)
+DoCmd.TransferSpreadsheet acExport, 10, "ApprovedSupplier", Me.OutLoc & Me.Filename & Format(Now(), "yyyy-mmm-dd_") & Format(Me.SeqID, "000") & ".xlsx", True
+If Err.Description <> "" Then MsgBox (Err.Description)
+DoCmd.TransferSpreadsheet acExport, 10, "GTIN", Me.OutLoc & Me.Filename & Format(Now(), "yyyy-mmm-dd_") & Format(Me.SeqID, "000") & ".xlsx", True
+If Err.Description <> "" Then MsgBox (Err.Description)
+DoCmd.TransferSpreadsheet acExport, 10, "LocationUpdate", Me.OutLoc & Me.Filename & Format(Now(), "yyyy-mmm-dd_") & Format(Me.SeqID, "000") & ".xlsx", True
+If Err.Description <> "" Then MsgBox (Err.Description)
+DoCmd.TransferSpreadsheet acExport, 10, "Item-InventBatch", Me.OutLoc & Me.Filename & Format(Now(), "yyyy-mmm-dd_") & Format(Me.SeqID, "000") & ".xlsx", True
+If Err.Description <> "" Then MsgBox (Err.Description)
+DoCmd.TransferSpreadsheet acExport, 10, "Product", Me.OutLoc & Me.Filename & Format(Now(), "yyyy-mmm-dd_") & Format(Me.SeqID, "000") & ".xlsx", True
+If Err.Description <> "" Then MsgBox (Err.Description)
+DoCmd.TransferSpreadsheet acExport, 10, "UOMSeqID", Me.OutLoc & Me.Filename & Format(Now(), "yyyy-mmm-dd_") & Format(Me.SeqID, "000") & ".xlsx", True
+If Err.Description <> "" Then MsgBox (Err.Description)
+DoCmd.TransferSpreadsheet acExport, 10, "CrossReference", Me.OutLoc & Me.Filename & Format(Now(), "yyyy-mmm-dd_") & Format(Me.SeqID, "000") & ".xlsx", True
+If Err.Description <> "" Then MsgBox (Err.Description)
+DoCmd.TransferSpreadsheet acExport, 10, "TradeAgreement", Me.OutLoc & Me.Filename & Format(Now(), "yyyy-mmm-dd_") & Format(Me.SeqID, "000") & ".xlsx", True
+If Err.Description <> "" Then MsgBox (Err.Description)
+
+ExportTradeAgreementUpload
+
+PostProcessOriginalExport Me.OutLoc & Me.Filename & Format(Now(), "yyyy-mmm-dd_") & Format(Me.SeqID, "000") & ".xlsx"
+
+DoCmd.RunSQL "Update SysInfo set LastExport = Now()"
+DoCmd.RunSQL "UPDATE SysInfo Set SequenceNumber = SequenceNumber + 1"
+MsgBox ("Export Complete")
+Forms!main.Refresh
+
+End If
+End If
+End If
+End If
+'MsgBox ("TEST5")
+DoCmd.SetWarnings True
+
+End Sub
+
+Private Sub ExportTradeAgreementUpload()
+
+Dim CostGroupCount As Long
+Dim dataAreaID As String
+Dim TradeAgreementPath As String
+Dim TradeAgreementFile As String
+
+' Only create the additional Trade Agreement file when every Item-Main record
+' has a Cost Group of PK or RM.
+CostGroupCount = DCount("*", "Item-Main")
+
+If CostGroupCount = 0 Then Exit Sub
+
+If DCount("*", "Item-Main", "A_CostGroupId NOT IN ('PK','RM') OR A_CostGroupId Is Null") > 0 Then
+    Exit Sub
+End If
+
+' CrossReference will contain one dataAreaId value for the export.
+dataAreaID = Nz(DLookup("dataAreaId", "CrossReference"), "")
+
+' Only the agreed dataAreaId values are valid destinations.
+If dataAreaID <> "26" And dataAreaID <> "27" And dataAreaID <> "29" And dataAreaID <> "30" And dataAreaID <> "33" Then
+    MsgBox "Invalid dataAreaId for Trade Agreement export: " & dataAreaID, vbExclamation, "Trade Agreement Export"
+    Exit Sub
+End If
+
+TradeAgreementPath = "\\Sbseaxlfs01\" & dataAreaID & "\Trade_Agreement_Upload\"
+TradeAgreementFile = TradeAgreementPath & "TradeAgreement_" & Format(Now(), "yyyy-mmm-dd_") & Format(Me.SeqID, "000") & ".xlsx"
+
+If Dir(TradeAgreementPath, vbDirectory) = "" Then
+    MsgBox "Trade Agreement folder does not exist:" & vbCrLf & TradeAgreementPath, vbExclamation, "Trade Agreement Export"
+    Exit Sub
+End If
+
+DoCmd.TransferSpreadsheet acExport, 10, "TradeAgreement", TradeAgreementFile, True
+
+If Err.Description <> "" Then
+    MsgBox Err.Description, vbExclamation, "Trade Agreement Export"
+Else
+    ' Clean the separate Trade Agreement upload as well.
+    CleanExcelFileText TradeAgreementFile
+End If
+
+End Sub
+
+Private Sub PostProcessOriginalExport(ByVal ExportFile As String)
+
+Dim xlApp As Object
+Dim xlBook As Object
+Dim wsMain As Object
+Dim wsCross As Object
+Dim wsOrder As Object
+Dim wsLocation As Object
+Dim wsSupplier As Object
+Dim lastRow As Long
+Dim r As Long
+Dim newRow As Long
+Dim itemID As String
+Dim costGroup As String
+Dim defaultSite As String
+Dim orderSiteId As String
+Dim locationId As String
+Dim crossSiteId As String
+Dim dataAreaID As String
+Dim allowedSites As String
+Dim doCopy As Boolean
+Dim itemKey As Variant
+Dim costGroups As Object
+Dim itemSites As Object
+Dim mixWipItems As Object
+Dim itemData As Object
+Dim lastItemRow As Long
+Dim lastOrderRow As Long
+Dim lastCrossRow As Long
+Dim lastLocationRow As Long
+Dim lastSupplierRow As Long
+Dim ErrorNumber As Long
+Dim ErrorDescription As String
+Dim wsError As String
+Dim rName As String
+Dim rNameColumn As Long
+
+On Error GoTo PostProcessError
+
+' ============================================================
+' OPEN THE ORIGINAL EXCEL WORKBOOK
+' ============================================================
+Set xlApp = CreateObject("Excel.Application")
+xlApp.DisplayAlerts = False
+Set xlBook = xlApp.Workbooks.Open(ExportFile)
+
+Set wsMain = xlBook.Worksheets("Item_Main")
+Set wsCross = xlBook.Worksheets("CrossReference")
+Set wsOrder = xlBook.Worksheets("Item_OrderSettings")
+Set wsLocation = xlBook.Worksheets("LocationUpdate")
+Set wsSupplier = xlBook.Worksheets("ApprovedSupplier")
+
+' ============================================================
+' BUILD ITEM COST-GROUP / SITE LOOKUPS FROM THE EXPORTED FILE
+' ============================================================
+' This deliberately reads the workbook itself rather than Access.
+' That means the post-export rules are applied to exactly what was
+' actually exported.
+Set costGroups = CreateObject("Scripting.Dictionary")
+Set itemSites = CreateObject("Scripting.Dictionary")
+Set mixWipItems = CreateObject("Scripting.Dictionary")
+Set itemData = CreateObject("Scripting.Dictionary")
+
+' ------------------------------------------------------------
+' FIND R_Name COLUMN IN Item_Main
+' ------------------------------------------------------------
+' R_Name is located by its header rather than relying on a fixed
+' column number. Header search is performed across row 1.
+rNameColumn = 0
+
+For r = 1 To wsMain.UsedRange.Columns.Count
+    If Trim(UCase(CStr(wsMain.Cells(1, r).Value))) = "R_NAME" Then
+        rNameColumn = r
+        Exit For
+    End If
+Next r
+
+If rNameColumn = 0 Then
+    Err.Raise vbObjectError + 1001, "PostProcessOriginalExport", _
+              "Could not find the R_Name column in Item_Main."
+End If
+
+' ------------------------------------------------------------
+' Item_Main
+' A_ItemId = column A
+' R_Name   = located by header
+' A_CostGroupId = column J
+' ------------------------------------------------------------
+lastItemRow = wsMain.Cells(wsMain.Rows.Count, "A").End(-4162).Row
+
+For r = 2 To lastItemRow
+
+    itemID = Trim(CStr(wsMain.Cells(r, 1).Value))
+    rName = Trim(CStr(wsMain.Cells(r, rNameColumn).Value))
+    costGroup = Trim(UCase(CStr(wsMain.Cells(r, 10).Value)))
+
+    ' --------------------------------------------------------
+    ' MIX / WIP COST-GROUP OVERRIDES
+    ' --------------------------------------------------------
+    ' R_Name starts with:
+    '   MIX -> Cost Group MX
+    '   WIP -> Cost Group IW
+    '
+    ' Mix/WIP items are manufactured items, not purchased RM/PK
+    ' items, so they are tracked separately from normal cost groups.
+    '
+    ' The source system does not naturally generate MX, so MIX
+    ' must be explicitly converted to MX.
+    '
+    ' WIP is explicitly converted to IW.
+If UCase(Left(rName, 3)) = "MIX" Then
+
+    costGroup = "MX"
+
+    If itemID <> "" Then
+        mixWipItems(itemID) = "MIX"
+    End If
+
+ElseIf UCase(Left(rName, 3)) = "WIP" Then
+
+    costGroup = "IW"
+
+    If itemID <> "" Then
+        mixWipItems(itemID) = "WIP"
+    End If
+
+End If
+
+' Write the calculated Cost Group back to Item_Main.
+wsMain.Cells(r, 10).Value = costGroup
+
+If itemID <> "" Then
+    costGroups(itemID) = costGroup
+End If
+
+Next r
+
+' ------------------------------------------------------------
+' Item_OrderSettings
+' A_DefaultSite = column A
+' D_ItemId      = column C
+' E_InventSiteId = column D
+' LocationId    = column E
+' ------------------------------------------------------------
+lastOrderRow = wsOrder.Cells(wsOrder.Rows.Count, "C").End(-4162).Row
+
+For r = 2 To lastOrderRow
+
+    itemID = Trim(CStr(wsOrder.Cells(r, 3).Value))
+    orderSiteId = Trim(UCase(CStr(wsOrder.Cells(r, 4).Value)))
+
+    If itemID <> "" And orderSiteId <> "" Then
+
+        If Not itemSites.Exists(itemID) Then
+            itemSites.Add itemID, "|" & orderSiteId & "|"
+        ElseIf InStr(1, itemSites(itemID), "|" & orderSiteId & "|", vbTextCompare) = 0 Then
+            itemSites(itemID) = itemSites(itemID) & orderSiteId & "|"
+        End If
+
+    End If
+
+Next r
+
+' ============================================================
+' APPROVED SUPPLIER CLEANUP
+' ============================================================
+' Mix/WIP items are manufactured products and should not have
+' ApprovedSupplier records.
+'
+' ApprovedSupplier:
+'   Column B = ItemId
+'
+' Match:
+'   ApprovedSupplier.ItemId = Item_Main.A_ItemId
+'
+' Only ApprovedSupplier rows belonging to Mix/WIP items are deleted.
+' All other ApprovedSupplier records are retained.
+'
+' Header row is retained.
+wsError = "ApprovedSupplier cleanup"
+
+lastSupplierRow = wsSupplier.Cells(wsSupplier.Rows.Count, "B").End(-4162).Row
+
+For r = lastSupplierRow To 2 Step -1
+
+    itemID = Trim(CStr(wsSupplier.Cells(r, 2).Value))
+
+    If itemID <> "" Then
+
+        If mixWipItems.Exists(itemID) Then
+            wsSupplier.Rows(r).Delete
+        End If
+
+    End If
+
+Next r
+
+' ============================================================
+' CROSSREFERENCE FILTERING, PER ITEM
+' ============================================================
+' RM / PK + BAG:
+'   Keep BAG and BMR only.
+'
+' RM / PK + MLT:
+'   Keep MLT only.
+'
+' FG / SL / AL + BAG:
+'   Keep BAG, BMR and MAN only.
+'
+' MIX / WIP + BAG:
+'   Keep BAG and BMR only.
+'
+' Other cost groups/sites:
+'   Leave CrossReference unchanged.
+wsError = "CrossReference filtering"
+
+lastCrossRow = wsCross.Cells(wsCross.Rows.Count, "A").End(-4162).Row
+
+For r = lastCrossRow To 2 Step -1
+
+    itemID = Trim(CStr(wsCross.Cells(r, 1).Value))
+    crossSiteId = Trim(UCase(CStr(wsCross.Cells(r, 4).Value)))
+    allowedSites = ""
+
+    If costGroups.Exists(itemID) Then
+
+        costGroup = costGroups(itemID)
+
+        If itemSites.Exists(itemID) Then
+
+            If InStr(1, itemSites(itemID), "|BAG|", vbTextCompare) > 0 Then
+
+                If mixWipItems.Exists(itemID) Then
+
+                    ' MIX / WIP:
+                    ' Keep BAG and BMR only.
+                    allowedSites = "|BAG|BMR|"
+
+                ElseIf costGroup = "RM" Or costGroup = "PK" Then
+
+                    ' RM / PK:
+                    ' Keep BAG and BMR only.
+                    allowedSites = "|BAG|BMR|"
+
+                ElseIf costGroup = "FG" Or costGroup = "SL" Or costGroup = "AL" Then
+
+                    ' FG / SL / AL:
+                    ' Keep BAG, BMR and MAN.
+                    allowedSites = "|BAG|BMR|MAN|"
+
+                End If
+
+            ElseIf InStr(1, itemSites(itemID), "|MLT|", vbTextCompare) > 0 Then
+
+                If costGroup = "RM" Or costGroup = "PK" Then
+                    allowedSites = "|MLT|"
+                End If
+
+            End If
+
+        End If
+
+    End If
+
+    If allowedSites <> "" Then
+
+        If InStr(1, allowedSites, "|" & crossSiteId & "|", vbTextCompare) = 0 Then
+            wsCross.Rows(r).Delete
+        End If
+
+    End If
+
+Next r
+
+' ============================================================
+' BAG -> BMR ITEM_ORDERSETTINGS DUPLICATION
+' ============================================================
+' RM / PK + BAG:
+'   Copy every BAG row, including DEFAULT rows.
+'   BAG becomes BMR.
+'   WHAG becomes WHMR.
+'   Blank locations remain blank.
+'
+' MIX / WIP + BAG:
+'   Copy every BAG row, including DEFAULT rows.
+'   BAG becomes BMR.
+'   WHAG becomes WHMR.
+'   Blank locations remain blank.
+'
+' FG / SL / AL + BAG:
+'   Copy only SITE / BAG / WHAG rows.
+'   BAG becomes BMR.
+'   WHAG becomes WHMR.
+'
+' Original rows are retained.
+wsError = "Item_OrderSettings duplication"
+
+' Work backwards so newly inserted rows cannot be processed again.
+lastOrderRow = wsOrder.Cells(wsOrder.Rows.Count, "A").End(-4162).Row
+
+For r = lastOrderRow To 2 Step -1
+
+    defaultSite = Trim(UCase(CStr(wsOrder.Cells(r, 1).Value)))
+    itemID = Trim(CStr(wsOrder.Cells(r, 3).Value))
+    orderSiteId = Trim(UCase(CStr(wsOrder.Cells(r, 4).Value)))
+    locationId = Trim(UCase(CStr(wsOrder.Cells(r, 5).Value)))
+    doCopy = False
+
+    If costGroups.Exists(itemID) And itemSites.Exists(itemID) Then
+
+        costGroup = costGroups(itemID)
+
+        If InStr(1, itemSites(itemID), "|BAG|", vbTextCompare) > 0 Then
+
+            If mixWipItems.Exists(itemID) Then
+
+                ' MIX / WIP:
+                ' Copy every BAG row, including DEFAULT.
+                If orderSiteId = "BAG" Then
+                    doCopy = True
+                End If
+
+            ElseIf costGroup = "RM" Or costGroup = "PK" Then
+
+                ' RM / PK:
+                ' Copy every BAG row, including DEFAULT.
+                If orderSiteId = "BAG" Then
+                    doCopy = True
+                End If
+
+            ElseIf costGroup = "FG" Or costGroup = "SL" Or costGroup = "AL" Then
+
+                ' FG / SL / AL:
+                ' Only SITE + BAG + WHAG.
+                If defaultSite = "SITE" And orderSiteId = "BAG" And locationId = "WHAG" Then
+                    doCopy = True
+                End If
+
+            End If
+
+        End If
+
+    End If
+
+    If doCopy Then
+
+        newRow = wsOrder.Cells(wsOrder.Rows.Count, "A").End(-4162).Row + 1
+
+        wsOrder.Rows(r).Copy
+        wsOrder.Rows(newRow).Insert
+        xlApp.CutCopyMode = False
+
+        wsOrder.Cells(newRow, 4).Value = "BMR"
+
+        If locationId = "WHAG" Then
+            wsOrder.Cells(newRow, 5).Value = "WHMR"
+        End If
+
+    End If
+
+Next r
+
+' ============================================================
+' FG / SL / AL + BAG -> ADD RR / WHRR AND F1 / WHF1 TO LOCATIONUPDATE
+' ============================================================
+' Add two rows per unique FG / SL / AL ItemId where that item has BAG in
+' Item_OrderSettings.
+'
+' DataAreaId is taken from the first CrossReference dataAreaId.
+wsError = "LocationUpdate additions"
+
+dataAreaID = ""
+lastCrossRow = wsCross.Cells(wsCross.Rows.Count, "A").End(-4162).Row
+
+For r = 2 To lastCrossRow
+
+    dataAreaID = Trim(CStr(wsCross.Cells(r, 3).Value))
+
+    If dataAreaID <> "" Then Exit For
+
+Next r
+
+For Each itemKey In costGroups.Keys
+
+    itemID = CStr(itemKey)
+    costGroup = costGroups(itemID)
+
+    If costGroup = "FG" Or costGroup = "SL" Or costGroup = "AL" Then
+
+        If itemSites.Exists(itemID) Then
+
+            If InStr(1, itemSites(itemID), "|BAG|", vbTextCompare) > 0 Then
+
+                newRow = wsLocation.Cells(wsLocation.Rows.Count, "A").End(-4162).Row + 1
+
+                If newRow < 2 Then newRow = 2
+
+                wsLocation.Cells(newRow, 1).Value = itemID
+                wsLocation.Cells(newRow, 2).Value = dataAreaID
+                wsLocation.Cells(newRow, 3).Value = "RR"
+                wsLocation.Cells(newRow, 4).Value = "WHRR"
+
+                newRow = wsLocation.Cells(wsLocation.Rows.Count, "A").End(-4162).Row + 1
+
+                wsLocation.Cells(newRow, 1).Value = itemID
+                wsLocation.Cells(newRow, 2).Value = dataAreaID
+                wsLocation.Cells(newRow, 3).Value = "F1"
+                wsLocation.Cells(newRow, 4).Value = "WHF1"
+
+            End If
+
+        End If
+
+    End If
+
+Next itemKey
+
+' ============================================================
+' TEXT CLEANUP
+' ============================================================
+' Clean text values on every exported worksheet after all other
+' post-export changes have been applied.
+wsError = "Text cleansing"
+CleanWorkbookText xlBook
+
+' ============================================================
+' SAVE AND CLOSE
+' ============================================================
+wsError = "Saving workbook"
+
+xlBook.Save
+xlBook.Close False
+xlApp.Quit
+
+Set itemData = Nothing
+Set mixWipItems = Nothing
+Set costGroups = Nothing
+Set itemSites = Nothing
+Set wsMain = Nothing
+Set wsCross = Nothing
+Set wsOrder = Nothing
+Set wsLocation = Nothing
+Set wsSupplier = Nothing
+Set xlBook = Nothing
+Set xlApp = Nothing
+
+Exit Sub
+
+PostProcessError:
+
+' Capture the actual error BEFORE cleanup can reset Err.
+ErrorNumber = Err.Number
+ErrorDescription = Err.Description
+
+On Error Resume Next
+
+If Not xlBook Is Nothing Then xlBook.Close False
+If Not xlApp Is Nothing Then xlApp.Quit
+
+Set itemData = Nothing
+Set mixWipItems = Nothing
+Set costGroups = Nothing
+Set itemSites = Nothing
+Set wsMain = Nothing
+Set wsCross = Nothing
+Set wsOrder = Nothing
+Set wsLocation = Nothing
+Set wsSupplier = Nothing
+Set xlBook = Nothing
+Set xlApp = Nothing
+
+MsgBox "The original export was created, but the post-export Excel changes could not be completed." & vbCrLf & vbCrLf & _
+       "Failed during: " & wsError & vbCrLf & _
+       "Error " & ErrorNumber & ": " & ErrorDescription, vbExclamation, "Post-Export Processing"
+
+End Sub
+
+' ============================================================
+' EXPORT TEXT CLEANSING
+' ============================================================
+' Applies to text values only. Numeric values, dates and formulas
+' are left untouched.
+'
+' Removes non-breaking spaces (CHAR(160)), control characters,
+' zero-width characters, trademark/copyright/registered symbols,
+' and other non-ASCII characters.
+'
+' Common typographic punctuation is converted to standard ASCII
+' equivalents before unsupported characters are removed.
+Private Sub CleanWorkbookText(ByVal xlBook As Object)
+
+    Dim ws As Object
+    Dim usedCells As Object
+    Dim cell As Object
+
+    For Each ws In xlBook.Worksheets
+
+        Set usedCells = ws.UsedRange
+
+        For Each cell In usedCells.Cells
+
+            If Not cell.HasFormula Then
+                If VarType(cell.Value) = vbString Then
+                    cell.Value = CleanExportText(CStr(cell.Value))
+                End If
+            End If
+
+        Next cell
+
+        Set usedCells = Nothing
+
+    Next ws
+
+End Sub
+
+
+' Opens and cleans a standalone Excel export, such as the separate
+' Trade Agreement upload.
+Private Sub CleanExcelFileText(ByVal ExcelFile As String)
+
+    Dim cleanApp As Object
+    Dim cleanBook As Object
+    Dim cleanErrorNumber As Long
+    Dim cleanErrorDescription As String
+
+    On Error GoTo CleanFileError
+
+    Set cleanApp = CreateObject("Excel.Application")
+    cleanApp.DisplayAlerts = False
+    cleanApp.Visible = False
+
+    Set cleanBook = cleanApp.Workbooks.Open(ExcelFile)
+
+    CleanWorkbookText cleanBook
+
+    cleanBook.Save
+    cleanBook.Close False
+    cleanApp.Quit
+
+    Set cleanBook = Nothing
+    Set cleanApp = Nothing
+
+    Exit Sub
+
+CleanFileError:
+
+    cleanErrorNumber = Err.Number
+    cleanErrorDescription = Err.Description
+
+    On Error Resume Next
+
+    If Not cleanBook Is Nothing Then cleanBook.Close False
+    If Not cleanApp Is Nothing Then cleanApp.Quit
+
+    Set cleanBook = Nothing
+    Set cleanApp = Nothing
+
+    MsgBox "The Trade Agreement file was exported, but its text cleansing failed." & _
+           vbCrLf & "Error " & cleanErrorNumber & ": " & cleanErrorDescription, _
+           vbExclamation, "Trade Agreement Text Cleansing"
+
+End Sub
+
+
+' Normalises text to printable ASCII.
+Private Function CleanExportText(ByVal inputText As String) As String
+
+    Dim i As Long
+    Dim charCode As Long
+    Dim currentChar As String
+    Dim outputText As String
+
+    ' Convert non-breaking spaces and other common spacing characters.
+    inputText = Replace(inputText, ChrW(160), " ")
+    inputText = Replace(inputText, ChrW(8239), " ")
+    inputText = Replace(inputText, ChrW(8199), " ")
+    inputText = Replace(inputText, ChrW(8201), " ")
+    inputText = Replace(inputText, ChrW(8203), "")
+    inputText = Replace(inputText, ChrW(65279), "")
+
+    ' Standardise typographic punctuation.
+    inputText = Replace(inputText, ChrW(8216), "'")
+    inputText = Replace(inputText, ChrW(8217), "'")
+    inputText = Replace(inputText, ChrW(8218), "'")
+    inputText = Replace(inputText, ChrW(8220), """")
+    inputText = Replace(inputText, ChrW(8221), """")
+    inputText = Replace(inputText, ChrW(8222), """")
+    inputText = Replace(inputText, ChrW(8211), "-")
+    inputText = Replace(inputText, ChrW(8212), "-")
+    inputText = Replace(inputText, ChrW(8722), "-")
+    inputText = Replace(inputText, ChrW(8226), "-")
+    inputText = Replace(inputText, ChrW(8230), "...")
+
+    ' Remove tabs and line breaks from exported field values.
+    inputText = Replace(inputText, vbTab, " ")
+    inputText = Replace(inputText, vbCr, " ")
+    inputText = Replace(inputText, vbLf, " ")
+
+    ' Keep printable standard ASCII only. This removes symbols such
+    ' as TM, copyright, registered, currency and hidden Unicode marks.
+    For i = 1 To Len(inputText)
+
+        currentChar = Mid$(inputText, i, 1)
+        charCode = AscW(currentChar)
+
+        If charCode < 0 Then charCode = charCode + 65536
+
+        If charCode >= 32 And charCode <= 126 Then
+            outputText = outputText & currentChar
+        End If
+
+    Next i
+
+    ' Remove leading/trailing spaces and collapse repeated spaces.
+    outputText = Trim$(outputText)
+
+    Do While InStr(outputText, "  ") > 0
+        outputText = Replace(outputText, "  ", " ")
+    Loop
+
+    CleanExportText = outputText
+
+End Function
+
+
+

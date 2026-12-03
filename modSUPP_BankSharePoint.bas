@@ -887,24 +887,6 @@ Public Function SUPP_ExtractPDFBankDetails( _
     Dim rs As DAO.Recordset
     Dim wdApp As Object
     Dim wdDoc As Object
-    Dim sql As String'============================================================
-' PRODUCTION FUNCTION: EXTRACT BANK DETAILS FROM BANK PDF
-'============================================================
-
-Public Function SUPP_ExtractPDFBankDetails( _
-    ByVal requestRef As String, _
-    ByRef sortCode As String, _
-    ByRef accountNumber As String, _
-    ByRef pdfURL As String, _
-    ByRef pdfName As String, _
-    ByRef resultDetails As String) As Boolean
-
-    On Error GoTo ErrorHandler
-
-    Dim db As DAO.Database
-    Dim rs As DAO.Recordset
-    Dim wdApp As Object
-    Dim wdDoc As Object
 
     Dim sql As String
     Dim pdfText As String

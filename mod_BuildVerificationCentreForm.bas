@@ -270,6 +270,12 @@ Public Sub SUPP_VC_EnsureAuditFields()
     SUPP_VC_EnsureField db, SUPP_VC_ARCHIVE_TABLE, "SUPP_VATCheckedDate", dbDate
     SUPP_VC_EnsureField db, SUPP_VC_ARCHIVE_TABLE, "SUPP_BankCheckedDate", dbDate
 
+    'Extracted bank details from the supporting supplier documents.
+    SUPP_VC_EnsureField db, SUPP_VC_ARCHIVE_TABLE, "SUPP_External_SortCode", dbText
+    SUPP_VC_EnsureField db, SUPP_VC_ARCHIVE_TABLE, "SUPP_External_AccountNo", dbText
+    SUPP_VC_EnsureField db, SUPP_VC_ARCHIVE_TABLE, "SUPP_PDF_SortCode", dbText
+    SUPP_VC_EnsureField db, SUPP_VC_ARCHIVE_TABLE, "SUPP_PDF_AccountNo", dbText
+
     db.TableDefs.Refresh
     Set db = Nothing
 End Sub

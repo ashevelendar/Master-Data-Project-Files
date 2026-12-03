@@ -65,17 +65,23 @@ Public Sub SUPP_ExportAndClearArchive()
 
     currentStage = "Preparing the CSV file"
     'Create a UTF-8 text file without launching Excel or another Office app.
+    currentStage = "Creating the ADODB text stream"
     Set stream = CreateObject("ADODB.Stream")
+    currentStage = "Setting the CSV stream type"
     stream.Type = 2                 'adTypeText
+    currentStage = "Setting the CSV character encoding"
     stream.Charset = "utf-8"
+    currentStage = "Opening the CSV text stream"
     stream.Open
 
     'Write every field name as the CSV header.
+    currentStage = "Building the CSV header"
     For fieldIndex = 0 To rs.Fields.Count - 1
         If fieldIndex > 0 Then headerText = headerText & ","
         headerText = headerText & SUPP_AR_CSVValue(rs.Fields(fieldIndex).Name)
     Next fieldIndex
 
+    currentStage = "Writing the CSV header"
     stream.WriteText headerText & vbCrLf
 
     'Write every record and capture its primary key for later deletion.
@@ -92,11 +98,15 @@ Public Sub SUPP_ExportAndClearArchive()
         rowText = vbNullString
 
         For fieldIndex = 0 To rs.Fields.Count - 1
+            currentStage = "Converting archive record ID " & CLng(idValue) & _
+                           ", field " & rs.Fields(fieldIndex).Name & _
+                           " (DAO type " & rs.Fields(fieldIndex).Type & ")"
             If fieldIndex > 0 Then rowText = rowText & ","
             rowText = rowText & SUPP_AR_CSVValue( _
                 SUPP_AR_FieldValue(rs.Fields(fieldIndex)))
         Next fieldIndex
 
+        currentStage = "Writing archive record ID " & CLng(idValue) & " to the CSV"
         stream.WriteText rowText & vbCrLf
         exportedCount = exportedCount + 1
         rs.MoveNext

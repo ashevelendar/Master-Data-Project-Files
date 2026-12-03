@@ -26,6 +26,22 @@ BankDetailsError:
 
 End Sub
 
+Private Sub ButtonSaveArchive_Click()
+
+    On Error GoTo ArchiveExportError
+
+    'Export, verify, review, then delete only the records included in the CSV.
+    SUPP_ExportAndClearArchive
+
+    Exit Sub
+
+ArchiveExportError:
+    MsgBox "Supplier archive export could not be started." & vbCrLf & vbCrLf & _
+           "Error " & Err.Number & ": " & Err.Description, _
+           vbCritical, "Supplier Archive Export"
+
+End Sub
+
 '============================================================
 ' SUPPLIER MASTER DATA - MAIN FORM
 ' Clean supplier-only starting point.

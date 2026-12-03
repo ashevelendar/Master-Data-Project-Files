@@ -117,7 +117,13 @@ Public Sub SUPP_RunBankVerification( _
         If Len(pdfAccountNumber) <> 8 Then pdfAccountNumber = vbNullString
     End If
 
-    '4. Display the three sources and comparison.
+    '4. Save the extracted supporting-document values to this archive record.
+    SUPP_BI_SaveExtractedBankValues _
+        bankArchiveID, _
+        externalSortCode, externalAccountNumber, _
+        pdfSortCode, pdfAccountNumber
+
+    '5. Display the three sources and comparison.
     SUPP_ShowBankVerificationForm _
         requestRef, _
         appSortCode, externalSortCode, pdfSortCode, _
@@ -341,3 +347,75 @@ End Sub
 
 
 
+
+
+'============================================================
+' SAVE EXTRACTED SUPPORTING-DOCUMENT BANK VALUES TO THE ARCHIVE
+'============================================================
+Public Sub SUPP_BI_SaveExtractedBankValues( _
+    ByVal archiveID As Long, _
+    ByVal externalSortCode As String, _
+    ByVal externalAccountNumber As String, _
+    ByVal pdfSortCode As String, _
+    ByVal pdfAccountNumber As String)
+
+    On Error GoTo SaveError
+
+    Dim rs As DAO.Recordset
+
+    If archiveID <= 0 Then
+        Err.Raise vbObjectError + 7700, _
+                  "SUPP_BI_SaveExtractedBankValues", _
+                  "Invalid supplier archive ID."
+    End If
+
+    SUPP_VC_EnsureAuditFields
+
+    Set rs = CurrentDb.OpenRecordset( _
+        "SELECT * FROM [SUPP_tblSupplierArchive] " & _
+        "WHERE [ID]=" & archiveID & ";", _
+        dbOpenDynaset)
+
+    If rs.EOF Then
+        Err.Raise vbObjectError + 7701, _
+                  "SUPP_BI_SaveExtractedBankValues", _
+                  "Supplier archive record " & archiveID & " was not found."
+    End If
+
+    rs.Edit
+    rs.Fields("SUPP_External_SortCode").Value = SUPP_BI_NullIfBlank(externalSortCode)
+    rs.Fields("SUPP_External_AccountNo").Value = SUPP_BI_NullIfBlank(externalAccountNumber)
+    rs.Fields("SUPP_PDF_SortCode").Value = SUPP_BI_NullIfBlank(pdfSortCode)
+    rs.Fields("SUPP_PDF_AccountNo").Value = SUPP_BI_NullIfBlank(pdfAccountNumber)
+    rs.Update
+
+CleanExit:
+    On Error Resume Next
+    If Not rs Is Nothing Then rs.Close
+    Set rs = Nothing
+    Exit Sub
+
+SaveError:
+    Dim errorNumber As Long
+    Dim errorDescription As String
+
+    errorNumber = Err.Number
+    errorDescription = Err.Description
+
+    On Error Resume Next
+    If Not rs Is Nothing Then rs.Close
+    Set rs = Nothing
+
+    MsgBox "The extracted bank details could not be saved to the supplier archive." & _
+           vbCrLf & vbCrLf & _
+           "Error " & errorNumber & ": " & errorDescription, _
+           vbExclamation, "Bank Verification"
+End Sub
+
+Private Function SUPP_BI_NullIfBlank(ByVal value As String) As Variant
+    If Len(Trim$(value)) = 0 Then
+        SUPP_BI_NullIfBlank = Null
+    Else
+        SUPP_BI_NullIfBlank = value
+    End If
+End Function

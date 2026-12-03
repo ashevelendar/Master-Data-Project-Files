@@ -39,6 +39,7 @@ Public Sub SUPP_ExportAndClearArchive()
     Dim transactionStarted As Boolean
     Dim errorNumber As Long
     Dim errorDescription As String
+    Dim currentStage As String
 
     Set db = CurrentDb
     Set ws = DBEngine.Workspaces(0)
@@ -53,6 +54,7 @@ Public Sub SUPP_ExportAndClearArchive()
         GoTo CleanExit
     End If
 
+    currentStage = "Opening the Save As window"
     'Let the user choose the destination and filename.
     filePath = SUPP_AR_SelectFilePath()
     If Len(filePath) = 0 Then
@@ -61,6 +63,7 @@ Public Sub SUPP_ExportAndClearArchive()
         GoTo CleanExit
     End If
 
+    currentStage = "Preparing the CSV file"
     'Create a UTF-8 text file without launching Excel or another Office app.
     Set stream = CreateObject("ADODB.Stream")
     stream.Type = 2                 'adTypeText
@@ -107,10 +110,12 @@ Public Sub SUPP_ExportAndClearArchive()
                   "The exported record count did not match the captured archive IDs."
     End If
 
-    stream.SaveToFile filePath, 2  'adSaveCreateOverWrite
+    currentStage = "Saving the CSV to the selected location: " & filePath
+    stream.SaveToFile CStr(filePath), 2  'adSaveCreateOverWrite
     stream.Close
     Set stream = Nothing
 
+    currentStage = "Reopening the saved CSV for verification: " & filePath
     'Read the saved file back and validate its logical CSV record count.
     Set verifyStream = CreateObject("ADODB.Stream")
     verifyStream.Type = 2
@@ -141,6 +146,7 @@ Public Sub SUPP_ExportAndClearArchive()
                   "Nothing has been deleted."
     End If
 
+    currentStage = "Opening the verified CSV: " & filePath
     'Open the verified CSV using the Windows default application.
     Application.FollowHyperlink Address:=filePath, NewWindow:=True
 
@@ -161,6 +167,7 @@ Public Sub SUPP_ExportAndClearArchive()
         GoTo CleanExit
     End If
 
+    currentStage = "Deleting the exported archive records"
     'Delete only the IDs captured in this export. Newer records are untouched.
     ws.BeginTrans
     transactionStarted = True
@@ -227,6 +234,7 @@ ExportError:
     End If
 
     MsgBox "The supplier archive export did not complete." & vbCrLf & vbCrLf & _
+           "Stage: " & currentStage & vbCrLf & _
            "Error " & errorNumber & ": " & errorDescription & vbCrLf & vbCrLf & _
            "No archive records have been intentionally removed. " & _
            "If deletion had started, the transaction was rolled back.", _

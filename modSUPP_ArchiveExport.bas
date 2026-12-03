@@ -3,7 +3,6 @@ Option Compare Database
 Option Explicit
 
 Private Const SUPP_AR_TABLE As String = "SUPP_tblSupplierArchive"
-Private Const SUPP_AR_EXPORT_FOLDER As String = "\\samworthbrothers.co.uk\DFS\SAM\Reporting\Supplier Auto-Tool Archive"
 
 '============================================================
 ' SUPPLIER ARCHIVE EXPORT
@@ -27,7 +26,6 @@ Public Sub SUPP_ExportAndClearArchive()
     Dim ids As Collection
     Dim stream As Object
     Dim verifyStream As Object
-    Dim fso As Object
     Dim fld As DAO.Field
     Dim fieldIndex As Long
     Dim rowText As String
@@ -45,15 +43,6 @@ Public Sub SUPP_ExportAndClearArchive()
     Set db = CurrentDb
     Set ws = DBEngine.Workspaces(0)
     Set ids = New Collection
-    Set fso = CreateObject("Scripting.FileSystemObject")
-
-    'Confirm the destination is available before doing any work.
-    If Not fso.FolderExists(SUPP_AR_EXPORT_FOLDER) Then
-        Err.Raise vbObjectError + 7800, "SUPP_ExportAndClearArchive", _
-                  "The export folder cannot be found or accessed:" & _
-                  vbCrLf & SUPP_AR_EXPORT_FOLDER
-    End If
-
     Set rs = db.OpenRecordset( _
         "SELECT * FROM [" & SUPP_AR_TABLE & "] ORDER BY [ID];", _
         dbOpenSnapshot)
@@ -64,7 +53,13 @@ Public Sub SUPP_ExportAndClearArchive()
         GoTo CleanExit
     End If
 
-    filePath = SUPP_AR_NextFilePath()
+    'Let the user choose the destination and filename.
+    filePath = SUPP_AR_SelectFilePath()
+    If Len(filePath) = 0 Then
+        MsgBox "Export cancelled. The supplier archive has not been changed.", _
+               vbInformation, "Supplier Archive Export"
+        GoTo CleanExit
+    End If
 
     'Create a UTF-8 text file without launching Excel or another Office app.
     Set stream = CreateObject("ADODB.Stream")
@@ -211,7 +206,6 @@ CleanExit:
     Set rs = Nothing
     Set stream = Nothing
     Set verifyStream = Nothing
-    Set fso = Nothing
     Set ids = Nothing
     Set ws = Nothing
     Set db = Nothing
@@ -242,22 +236,51 @@ ExportError:
 
 End Sub
 
-Private Function SUPP_AR_NextFilePath() As String
+Private Function SUPP_AR_SelectFilePath() As String
 
-    Dim baseName As String
-    Dim candidate As String
-    Dim suffix As Long
+    Const msoFileDialogSaveAs As Long = 2
 
-    baseName = "SupplierArchive_" & Format$(Now, "yyyymmdd_hhnnss")
-    candidate = SUPP_AR_EXPORT_FOLDER & "\" & baseName & ".csv"
+    Dim picker As Object
+    Dim suggestedName As String
+    Dim selectedPath As String
 
-    Do While Len(Dir$(candidate)) > 0
-        suffix = suffix + 1
-        candidate = SUPP_AR_EXPORT_FOLDER & "\" & baseName & "_" & _
-                    Format$(suffix, "000") & ".csv"
-    Loop
+    suggestedName = "SupplierArchive_" & Format$(Now, "yyyymmdd_hhnnss") & ".csv"
 
-    SUPP_AR_NextFilePath = candidate
+    Set picker = Application.FileDialog(msoFileDialogSaveAs)
+
+    With picker
+        .Title = "Save Supplier Archive CSV"
+        .InitialFileName = suggestedName
+
+        If .Show <> -1 Then
+            SUPP_AR_SelectFilePath = vbNullString
+            Set picker = Nothing
+            Exit Function
+        End If
+
+        selectedPath = .SelectedItems(1)
+    End With
+
+    'Ensure the selected filename has a CSV extension.
+    If LCase$(Right$(selectedPath, 4)) <> ".csv" Then
+        selectedPath = selectedPath & ".csv"
+    End If
+
+    'Do not silently overwrite an earlier archive export.
+    If Len(Dir$(selectedPath)) > 0 Then
+        If MsgBox("A file with this name already exists:" & vbCrLf & vbCrLf & _
+                  selectedPath & vbCrLf & vbCrLf & _
+                  "Do you want to replace it?", _
+                  vbQuestion + vbYesNo + vbDefaultButton2, _
+                  "Confirm CSV Overwrite") <> vbYes Then
+            SUPP_AR_SelectFilePath = vbNullString
+            Set picker = Nothing
+            Exit Function
+        End If
+    End If
+
+    SUPP_AR_SelectFilePath = selectedPath
+    Set picker = Nothing
 
 End Function
 

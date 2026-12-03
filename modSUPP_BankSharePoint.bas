@@ -430,19 +430,18 @@ Private Function SUPP_PDF_FindBankValue( _
     Dim upperLine As String
     Dim candidate As String
     Dim digits As String
-
     Dim labelPosition As Long
     Dim labelLength As Long
     Dim i As Long
+    Dim label As Variant
 
     SUPP_PDF_FindBankValue = vbNullString
 
-    'Convert Word paragraph breaks into line breaks.
+    'Convert Word paragraph and table breaks into searchable lines.
     pdfText = Replace(pdfText, Chr$(13), vbLf)
     pdfText = Replace(pdfText, Chr$(11), vbLf)
     pdfText = Replace(pdfText, Chr$(12), vbLf)
-    pdfText = Replace(pdfText, Chr$(7), " ")
-
+    pdfText = Replace(pdfText, Chr$(7), vbLf)
     pdfText = Replace(pdfText, ChrW(160), " ")
 
     lines = Split(pdfText, vbLf)
@@ -451,83 +450,54 @@ Private Function SUPP_PDF_FindBankValue( _
 
         lineText = Trim$(lines(i))
         upperLine = UCase$(lineText)
+        upperLine = Replace(upperLine, "-", " ")
 
         labelPosition = 0
         labelLength = 0
 
-        '----------------------------------------------
-        'Find the appropriate label.
-        '----------------------------------------------
-
         If UCase$(fieldType) = "SORT" Then
 
-            labelPosition = InStr(1, upperLine, _
-                                  "SORT CODE", vbTextCompare)
-
-            If labelPosition > 0 Then
-                labelLength = Len("SORT CODE")
-            Else
-
-                labelPosition = InStr(1, upperLine, _
-                                      "SORTCODE", vbTextCompare)
-
+            For Each label In Array("SORT CODE", "SORTCODE", "SORTING CODE")
+                labelPosition = InStr(1, upperLine, CStr(label), vbTextCompare)
                 If labelPosition > 0 Then
-                    labelLength = Len("SORTCODE")
+                    labelLength = Len(CStr(label))
+                    Exit For
                 End If
-
-            End If
+            Next label
 
         ElseIf UCase$(fieldType) = "ACCOUNT" Then
 
-            labelPosition = InStr(1, upperLine, _
-                                  "ACCOUNT NUMBER", vbTextCompare)
+            For Each label In Array( _
+                "ACCOUNT NUMBER", "ACCOUNT NO", "ACCOUNT NR", _
+                "ACCOUNT #", "A/C NUMBER", "A/C NO", "A/C NR")
 
-            If labelPosition > 0 Then
-
-                labelLength = Len("ACCOUNT NUMBER")
-
-            Else
-
-                labelPosition = InStr(1, upperLine, _
-                                      "ACCOUNT NO", vbTextCompare)
-
+                labelPosition = InStr(1, upperLine, CStr(label), vbTextCompare)
                 If labelPosition > 0 Then
-                    labelLength = Len("ACCOUNT NO")
+                    labelLength = Len(CStr(label))
+                    Exit For
                 End If
-
-            End If
+            Next label
 
         End If
 
         If labelPosition > 0 Then
 
-            'Get the text after the label.
-            candidate = Mid$(lineText, _
-                             labelPosition + labelLength)
-
+            candidate = Mid$(lineText, labelPosition + labelLength)
             digits = SUPP_PDF_DigitsOnly(candidate)
 
             If Len(digits) = expectedDigits Then
-
                 SUPP_PDF_FindBankValue = digits
                 Exit Function
-
             End If
 
-            'Some PDFs place the value on the next line.
-            If Len(digits) = 0 And _
-               i < UBound(lines) Then
-
+            If Len(digits) = 0 And i < UBound(lines) Then
                 candidate = Trim$(lines(i + 1))
                 digits = SUPP_PDF_DigitsOnly(candidate)
 
                 If Len(digits) = expectedDigits Then
-
                     SUPP_PDF_FindBankValue = digits
                     Exit Function
-
                 End If
-
             End If
 
         End If
@@ -917,11 +887,37 @@ Public Function SUPP_ExtractPDFBankDetails( _
     Dim rs As DAO.Recordset
     Dim wdApp As Object
     Dim wdDoc As Object
+    Dim sql As String'============================================================
+' PRODUCTION FUNCTION: EXTRACT BANK DETAILS FROM BANK PDF
+'============================================================
+
+Public Function SUPP_ExtractPDFBankDetails( _
+    ByVal requestRef As String, _
+    ByRef sortCode As String, _
+    ByRef accountNumber As String, _
+    ByRef pdfURL As String, _
+    ByRef pdfName As String, _
+    ByRef resultDetails As String) As Boolean
+
+    On Error GoTo ErrorHandler
+
+    Dim db As DAO.Database
+    Dim rs As DAO.Recordset
+    Dim wdApp As Object
+    Dim wdDoc As Object
+
     Dim sql As String
     Dim pdfText As String
     Dim stage As String
-    Dim fileCount As Long
-    Dim matchedFiles As String
+    Dim namedFileCount As Long
+    Dim fallbackMatchCount As Long
+    Dim candidateName As String
+    Dim candidateURL As String
+    Dim candidateSortCode As String
+    Dim candidateAccountNumber As String
+    Dim matchingFiles As String
+    Dim skippedFiles As String
+    Dim openError As String
 
     sortCode = vbNullString
     accountNumber = vbNullString
@@ -930,8 +926,13 @@ Public Function SUPP_ExtractPDFBankDetails( _
     resultDetails = vbNullString
     SUPP_ExtractPDFBankDetails = False
 
-    stage = "Finding bank PDFs"
     Set db = CurrentDb
+
+    '--------------------------------------------------------
+    '1. FIRST PASS: Use the existing filename-based rules.
+    '--------------------------------------------------------
+
+    stage = "Finding PDFs using the existing bank filename rules"
 
     sql = "SELECT [Name], [Encoded Absolute URL] " & _
           "FROM [RequestFolders] " & _
@@ -947,49 +948,111 @@ Public Function SUPP_ExtractPDFBankDetails( _
 
     Set rs = db.OpenRecordset(sql, dbOpenSnapshot)
 
-    If rs.EOF Then
-        resultDetails = "No matching bank PDF was found in the request folder."
-        GoTo CleanExit
-    End If
-
-    'Count all matching documents.
     Do While Not rs.EOF
-        fileCount = fileCount + 1
-
-        matchedFiles = matchedFiles & _
-                       CStr(Nz(rs.fields("Name").value, "")) & _
-                       vbCrLf
-
+        namedFileCount = namedFileCount + 1
         rs.MoveNext
     Loop
 
-    If fileCount > 1 Then
+    If namedFileCount > 1 Then
+
+        rs.MoveFirst
+
+        Do While Not rs.EOF
+            matchingFiles = matchingFiles & _
+                CStr(Nz(rs.Fields("Name").Value, "")) & vbCrLf
+            rs.MoveNext
+        Loop
+
         resultDetails = _
-            "Multiple possible bank PDFs were found." & _
+            "Multiple PDFs matched the existing bank filename rules." & _
             vbCrLf & vbCrLf & _
-            "Manual selection is required." & _
-            vbCrLf & vbCrLf & _
-            matchedFiles
+            "Manual selection is required. The broader search was not started." & _
+            vbCrLf & vbCrLf & matchingFiles
 
         GoTo CleanExit
+
+    ElseIf namedFileCount = 1 Then
+
+        'Exactly one PDF matched the existing naming rules.
+        'Use it as before. Do not run the fallback if extraction fails.
+        rs.MoveFirst
+
+        candidateName = CStr(Nz(rs.Fields("Name").Value, ""))
+        candidateURL = CStr(Nz(rs.Fields("Encoded Absolute URL").Value, ""))
+
+        rs.Close
+        Set rs = Nothing
+
+        If Len(candidateURL) = 0 Then
+            resultDetails = "The named bank PDF was found, but its URL is blank."
+            GoTo CleanExit
+        End If
+
+        stage = "Starting Microsoft Word for the named PDF"
+        Set wdApp = CreateObject("Word.Application")
+
+        wdApp.Visible = False
+        wdApp.DisplayAlerts = 0
+        wdApp.Options.ConfirmConversions = False
+        wdApp.Options.SaveNormalPrompt = False
+        wdApp.Options.SavePropertiesPrompt = False
+
+        stage = "Opening the named bank PDF"
+        Set wdDoc = wdApp.Documents.Open(candidateURL, False, True, False)
+
+        stage = "Reading the named bank PDF"
+        pdfText = wdDoc.Content.Text
+
+        stage = "Extracting bank details from the named PDF"
+        sortCode = SUPP_PDF_FindBankValue(pdfText, "SORT", 6)
+        accountNumber = SUPP_PDF_FindBankValue(pdfText, "ACCOUNT", 8)
+
+        sortCode = SUPP_NormaliseBankValue(sortCode)
+        accountNumber = SUPP_NormaliseBankValue(accountNumber)
+
+        pdfName = candidateName
+        pdfURL = candidateURL
+
+        If Len(sortCode) = 6 And Len(accountNumber) = 8 Then
+            resultDetails = _
+                "Both bank details were extracted from the PDF matching the existing filename rules."
+            SUPP_ExtractPDFBankDetails = True
+        Else
+            resultDetails = _
+                "A PDF matched the existing filename rules and was opened, " & _
+                "but one or both bank details could not be extracted. " & _
+                "The broader search was not started because a named PDF was found."
+        End If
+
+        GoTo CleanExit
+
     End If
 
-    'Only one matching PDF exists.
-    rs.MoveFirst
-
-    pdfName = CStr(Nz(rs.fields("Name").value, ""))
-    pdfURL = CStr(Nz(rs.fields("Encoded Absolute URL").value, ""))
+    '--------------------------------------------------------
+    '2. FALLBACK: No filename matches, so inspect every PDF.
+    '--------------------------------------------------------
 
     rs.Close
     Set rs = Nothing
 
-    If Len(pdfURL) = 0 Then
-        resultDetails = "The bank PDF URL is blank."
+    stage = "Finding all PDFs for the fallback content search"
+
+    sql = "SELECT [Name], [Encoded Absolute URL] " & _
+          "FROM [RequestFolders] " & _
+          "WHERE [Path] LIKE '*" & _
+          Replace(requestRef, "'", "''") & "*' " & _
+          "AND LCase([File Type]) = 'pdf'"
+
+    Set rs = db.OpenRecordset(sql, dbOpenSnapshot)
+
+    If rs.EOF Then
+        resultDetails = _
+            "No PDFs were found in the supplier request folder. " & _
+            "The existing filename search and broader PDF search both returned no documents."
         GoTo CleanExit
     End If
 
-    stage = "Starting Microsoft Word"
-
+    stage = "Starting Microsoft Word for the fallback PDF search"
     Set wdApp = CreateObject("Word.Application")
 
     wdApp.Visible = False
@@ -998,34 +1061,143 @@ Public Function SUPP_ExtractPDFBankDetails( _
     wdApp.Options.SaveNormalPrompt = False
     wdApp.Options.SavePropertiesPrompt = False
 
-    stage = "Opening and converting the PDF"
+    Do While Not rs.EOF
 
-    Set wdDoc = wdApp.Documents.Open(pdfURL, False, True, False)
+        candidateName = CStr(Nz(rs.Fields("Name").Value, ""))
+        candidateURL = CStr(Nz(rs.Fields("Encoded Absolute URL").Value, ""))
 
-    stage = "Reading converted PDF text"
+        If Len(candidateURL) > 0 Then
 
-    pdfText = wdDoc.Content.Text
+            Set wdDoc = Nothing
+            pdfText = vbNullString
+            openError = vbNullString
 
-    stage = "Extracting sort code and account number"
+            'A single unreadable or protected PDF must not stop the
+            'remaining documents from being checked.
+            Err.Clear
+            On Error Resume Next
+            Set wdDoc = wdApp.Documents.Open(candidateURL, False, True, False)
 
-    sortCode = SUPP_PDF_FindBankValue(pdfText, "SORT", 6)
-    accountNumber = SUPP_PDF_FindBankValue(pdfText, "ACCOUNT", 8)
+            If Err.Number <> 0 Then
+                openError = "Could not open: " & Err.Description
+                Err.Clear
+            End If
+            On Error GoTo ErrorHandler
 
-    sortCode = SUPP_NormaliseBankValue(sortCode)
-    accountNumber = SUPP_NormaliseBankValue(accountNumber)
+            If Not wdDoc Is Nothing Then
 
-    If Len(sortCode) = 6 And Len(accountNumber) = 8 Then
+                Err.Clear
+                On Error Resume Next
+                pdfText = wdDoc.Content.Text
+
+                If Err.Number <> 0 Then
+                    openError = "Could not read text: " & Err.Description
+                    Err.Clear
+                End If
+
+                wdDoc.Close 0
+                Set wdDoc = Nothing
+                On Error GoTo ErrorHandler
+
+                If Len(pdfText) > 0 Then
+
+                    candidateSortCode = _
+                        SUPP_PDF_FindBankValue(pdfText, "SORT", 6)
+
+                    candidateAccountNumber = _
+                        SUPP_PDF_FindBankValue(pdfText, "ACCOUNT", 8)
+
+                    candidateSortCode = _
+                        SUPP_NormaliseBankValue(candidateSortCode)
+
+                    candidateAccountNumber = _
+                        SUPP_NormaliseBankValue(candidateAccountNumber)
+
+                    'A document is a match only when BOTH values
+                    'are present and have the expected digit lengths.
+                    If Len(candidateSortCode) = 6 And _
+                       Len(candidateAccountNumber) = 8 Then
+
+                        fallbackMatchCount = fallbackMatchCount + 1
+
+                        matchingFiles = matchingFiles & _
+                            candidateName & vbCrLf
+
+                        If fallbackMatchCount = 1 Then
+                            sortCode = candidateSortCode
+                            accountNumber = candidateAccountNumber
+                            pdfName = candidateName
+                            pdfURL = candidateURL
+                        End If
+
+                    Else
+                        skippedFiles = skippedFiles & _
+                            candidateName & " (no complete valid pair of bank details)" & _
+                            vbCrLf
+                    End If
+
+                Else
+                    skippedFiles = skippedFiles & _
+                        candidateName & " (" & _
+                        IIf(Len(openError) > 0, openError, "no readable text") & _
+                        ")" & vbCrLf
+                End If
+
+            Else
+                skippedFiles = skippedFiles & _
+                    candidateName & " (" & _
+                    IIf(Len(openError) > 0, openError, "could not be opened") & _
+                    ")" & vbCrLf
+            End If
+
+        Else
+            skippedFiles = skippedFiles & _
+                candidateName & " (blank file URL)" & vbCrLf
+        End If
+
+        rs.MoveNext
+
+    Loop
+
+    '--------------------------------------------------------
+    '3. Decide based on the number of content matches.
+    '--------------------------------------------------------
+
+    If fallbackMatchCount = 1 Then
 
         resultDetails = _
-            "Both bank details were extracted from the PDF."
+            "No PDFs matched the existing filename rules." & vbCrLf & _
+            "The broader search found exactly one PDF containing both a valid " & _
+            "sort code and account number." & vbCrLf & _
+            "Selected PDF: " & pdfName
 
         SUPP_ExtractPDFBankDetails = True
+
+    ElseIf fallbackMatchCount > 1 Then
+
+        sortCode = vbNullString
+        accountNumber = vbNullString
+        pdfURL = vbNullString
+        pdfName = vbNullString
+
+        resultDetails = _
+            "No PDFs matched the existing filename rules." & vbCrLf & _
+            "The broader search found multiple PDFs containing both a valid " & _
+            "sort code and account number." & vbCrLf & _
+            "Manual selection is required. No document was selected." & _
+            vbCrLf & vbCrLf & matchingFiles
 
     Else
 
         resultDetails = _
-            "PDF opened, but one or both bank details could not be extracted. " & _
-            "Manual intervention is needed."
+            "No PDFs matched the existing filename rules, and the broader " & _
+            "search did not find a PDF containing both a valid sort code " & _
+            "and account number."
+
+        If Len(skippedFiles) > 0 Then
+            resultDetails = resultDetails & _
+                vbCrLf & vbCrLf & "Documents checked:" & vbCrLf & skippedFiles
+        End If
 
     End If
 
@@ -1046,14 +1218,12 @@ CleanExit:
 
 ErrorHandler:
 
-    resultDetails = "PDF extraction failed while " & stage & _
-                    ". Error " & Err.Number & ": " & Err.description
+    resultDetails = _
+        "PDF extraction failed while " & stage & _
+        ". Error " & Err.Number & ": " & Err.Description
 
     SUPP_ExtractPDFBankDetails = False
 
     Resume CleanExit
 
 End Function
-
-
-

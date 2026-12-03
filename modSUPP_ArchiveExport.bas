@@ -28,6 +28,7 @@ Public Sub SUPP_ExportAndClearArchive()
     Dim verifyStream As Object
     Dim fld As DAO.Field
     Dim fieldIndex As Long
+    Dim outputFieldCount As Long
     Dim rowText As String
     Dim headerText As String
     Dim filePath As String
@@ -74,11 +75,15 @@ Public Sub SUPP_ExportAndClearArchive()
     currentStage = "Opening the CSV text stream"
     stream.Open
 
-    'Write every field name as the CSV header.
+    'Write field names as the CSV header, excluding Access Attachment fields.
     currentStage = "Building the CSV header"
+    outputFieldCount = 0
     For fieldIndex = 0 To rs.Fields.Count - 1
-        If fieldIndex > 0 Then headerText = headerText & ","
-        headerText = headerText & SUPP_AR_CSVValue(rs.Fields(fieldIndex).Name)
+        If rs.Fields(fieldIndex).Type <> dbAttachment Then
+            If outputFieldCount > 0 Then headerText = headerText & ","
+            headerText = headerText & SUPP_AR_CSVValue(rs.Fields(fieldIndex).Name)
+            outputFieldCount = outputFieldCount + 1
+        End If
     Next fieldIndex
 
     currentStage = "Writing the CSV header"
@@ -97,13 +102,19 @@ Public Sub SUPP_ExportAndClearArchive()
 
         rowText = vbNullString
 
+        outputFieldCount = 0
         For fieldIndex = 0 To rs.Fields.Count - 1
-            currentStage = "Converting archive record ID " & CLng(idValue) & _
-                           ", field " & rs.Fields(fieldIndex).Name & _
-                           " (DAO type " & rs.Fields(fieldIndex).Type & ")"
-            If fieldIndex > 0 Then rowText = rowText & ","
-            rowText = rowText & SUPP_AR_CSVValue( _
-                SUPP_AR_FieldValue(rs.Fields(fieldIndex)))
+            'Attachment fields (DAO type dbAttachment/101) are intentionally
+            'excluded. Their contents are stored in RequestFolders, not here.
+            If rs.Fields(fieldIndex).Type <> dbAttachment Then
+                currentStage = "Converting archive record ID " & CLng(idValue) & _
+                               ", field " & rs.Fields(fieldIndex).Name & _
+                               " (DAO type " & rs.Fields(fieldIndex).Type & ")"
+                If outputFieldCount > 0 Then rowText = rowText & ","
+                rowText = rowText & SUPP_AR_CSVValue( _
+                    SUPP_AR_FieldValue(rs.Fields(fieldIndex)))
+                outputFieldCount = outputFieldCount + 1
+            End If
         Next fieldIndex
 
         currentStage = "Writing archive record ID " & CLng(idValue) & " to the CSV"
@@ -163,6 +174,7 @@ Public Sub SUPP_ExportAndClearArchive()
     If MsgBox( _
         "The supplier archive has been exported and verified." & vbCrLf & vbCrLf & _
         "Records exported: " & Format$(exportedCount, "#,##0") & vbCrLf & _
+        "Attachment fields: excluded (stored separately in RequestFolders)" & vbCrLf & _
         "File: " & filePath & vbCrLf & vbCrLf & _
         "Please review the CSV that has just opened." & vbCrLf & vbCrLf & _
         "Click OK to delete ONLY the records included in this export." & vbCrLf & _

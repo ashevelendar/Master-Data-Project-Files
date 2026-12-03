@@ -1,0 +1,334 @@
+Attribute VB_Name = "modSUPP_ArchiveExport"
+Option Compare Database
+Option Explicit
+
+Private Const SUPP_AR_TABLE As String = "SUPP_tblSupplierArchive"
+Private Const SUPP_AR_EXPORT_FOLDER As String = "\\samworthbrothers.co.uk\DFS\SAM\Reporting\Supplier Auto-Tool Archive"
+
+'============================================================
+' SUPPLIER ARCHIVE EXPORT
+'
+' Exports every current record and field to a timestamped UTF-8
+' CSV file. The CSV is read back and checked before it is opened.
+'
+' The user must confirm after reviewing the CSV. Only the IDs
+' captured for that export are deleted, inside a transaction.
+' Any export, verification, opening, or deletion failure leaves
+' the archive records in place.
+'============================================================
+
+Public Sub SUPP_ExportAndClearArchive()
+
+    On Error GoTo ExportError
+
+    Dim db As DAO.Database
+    Dim rs As DAO.Recordset
+    Dim ws As DAO.Workspace
+    Dim ids As Collection
+    Dim stream As Object
+    Dim verifyStream As Object
+    Dim fso As Object
+    Dim fld As DAO.Field
+    Dim fieldIndex As Long
+    Dim rowText As String
+    Dim headerText As String
+    Dim filePath As String
+    Dim verifiedText As String
+    Dim exportedCount As Long
+    Dim logicalRecordCount As Long
+    Dim deletedCount As Long
+    Dim idValue As Variant
+    Dim transactionStarted As Boolean
+    Dim errorNumber As Long
+    Dim errorDescription As String
+
+    Set db = CurrentDb
+    Set ws = DBEngine.Workspaces(0)
+    Set ids = New Collection
+    Set fso = CreateObject("Scripting.FileSystemObject")
+
+    'Confirm the destination is available before doing any work.
+    If Not fso.FolderExists(SUPP_AR_EXPORT_FOLDER) Then
+        Err.Raise vbObjectError + 7800, "SUPP_ExportAndClearArchive", _
+                  "The export folder cannot be found or accessed:" & _
+                  vbCrLf & SUPP_AR_EXPORT_FOLDER
+    End If
+
+    Set rs = db.OpenRecordset( _
+        "SELECT * FROM [" & SUPP_AR_TABLE & "] ORDER BY [ID];", _
+        dbOpenSnapshot)
+
+    If rs.EOF Then
+        MsgBox "The supplier archive is already empty. Nothing needs exporting.", _
+               vbInformation, "Supplier Archive Export"
+        GoTo CleanExit
+    End If
+
+    filePath = SUPP_AR_NextFilePath()
+
+    'Create a UTF-8 text file without launching Excel or another Office app.
+    Set stream = CreateObject("ADODB.Stream")
+    stream.Type = 2                 'adTypeText
+    stream.Charset = "utf-8"
+    stream.Open
+
+    'Write every field name as the CSV header.
+    For fieldIndex = 0 To rs.Fields.Count - 1
+        If fieldIndex > 0 Then headerText = headerText & ","
+        headerText = headerText & SUPP_AR_CSVValue(rs.Fields(fieldIndex).Name)
+    Next fieldIndex
+
+    stream.WriteText headerText & vbCrLf
+
+    'Write every record and capture its primary key for later deletion.
+    Do While Not rs.EOF
+
+        idValue = rs.Fields("ID").Value
+        If IsNull(idValue) Or Not IsNumeric(idValue) Then
+            Err.Raise vbObjectError + 7801, "SUPP_ExportAndClearArchive", _
+                      "A record has a missing or invalid archive ID. No records were deleted."
+        End If
+
+        ids.Add CLng(idValue)
+
+        rowText = vbNullString
+
+        For fieldIndex = 0 To rs.Fields.Count - 1
+            If fieldIndex > 0 Then rowText = rowText & ","
+            rowText = rowText & SUPP_AR_CSVValue( _
+                SUPP_AR_FieldValue(rs.Fields(fieldIndex)))
+        Next fieldIndex
+
+        stream.WriteText rowText & vbCrLf
+        exportedCount = exportedCount + 1
+        rs.MoveNext
+    Loop
+
+    rs.Close
+    Set rs = Nothing
+
+    If exportedCount = 0 Or exportedCount <> ids.Count Then
+        Err.Raise vbObjectError + 7802, "SUPP_ExportAndClearArchive", _
+                  "The exported record count did not match the captured archive IDs."
+    End If
+
+    stream.SaveToFile filePath, 2  'adSaveCreateOverWrite
+    stream.Close
+    Set stream = Nothing
+
+    'Read the saved file back and validate its logical CSV record count.
+    Set verifyStream = CreateObject("ADODB.Stream")
+    verifyStream.Type = 2
+    verifyStream.Charset = "utf-8"
+    verifyStream.Open
+    verifyStream.LoadFromFile filePath
+    verifiedText = verifyStream.ReadText(-1)
+    verifyStream.Close
+    Set verifyStream = Nothing
+
+    If Len(verifiedText) = 0 Then
+        Err.Raise vbObjectError + 7803, "SUPP_ExportAndClearArchive", _
+                  "The exported CSV is empty. The archive has not been changed."
+    End If
+
+    If InStr(1, verifiedText, headerText, vbBinaryCompare) = 0 Then
+        Err.Raise vbObjectError + 7804, "SUPP_ExportAndClearArchive", _
+                  "The CSV header could not be verified. The archive has not been changed."
+    End If
+
+    logicalRecordCount = SUPP_AR_CountCSVRecords(verifiedText)
+
+    If logicalRecordCount <> exportedCount + 1 Then
+        Err.Raise vbObjectError + 7805, "SUPP_ExportAndClearArchive", _
+                  "CSV verification failed." & vbCrLf & _
+                  "Expected records (including header): " & exportedCount + 1 & vbCrLf & _
+                  "Records found: " & logicalRecordCount & vbCrLf & _
+                  "Nothing has been deleted."
+    End If
+
+    'Open the verified CSV using the Windows default application.
+    Application.FollowHyperlink Address:=filePath, NewWindow:=True
+
+    If MsgBox( _
+        "The supplier archive has been exported and verified." & vbCrLf & vbCrLf & _
+        "Records exported: " & Format$(exportedCount, "#,##0") & vbCrLf & _
+        "File: " & filePath & vbCrLf & vbCrLf & _
+        "Please review the CSV that has just opened." & vbCrLf & vbCrLf & _
+        "Click OK to delete ONLY the records included in this export." & vbCrLf & _
+        "Click Cancel to leave the archive unchanged.", _
+        vbOKCancel + vbQuestion + vbDefaultButton2, _
+        "Review Supplier Archive Export") <> vbOK Then
+
+        MsgBox "Deletion cancelled. All supplier archive records have been retained." & _
+               vbCrLf & vbCrLf & "The exported CSV is still available at:" & _
+               vbCrLf & filePath, _
+               vbInformation, "Supplier Archive Retained"
+        GoTo CleanExit
+    End If
+
+    'Delete only the IDs captured in this export. Newer records are untouched.
+    ws.BeginTrans
+    transactionStarted = True
+
+    For Each idValue In ids
+        db.Execute _
+            "DELETE FROM [" & SUPP_AR_TABLE & "] WHERE [ID]=" & CLng(idValue) & ";", _
+            dbFailOnError
+
+        If db.RecordsAffected <> 1 Then
+            Err.Raise vbObjectError + 7806, "SUPP_ExportAndClearArchive", _
+                      "Archive record ID " & CLng(idValue) & _
+                      " was not deleted exactly once. The deletion will be rolled back."
+        End If
+
+        deletedCount = deletedCount + 1
+    Next idValue
+
+    If deletedCount <> exportedCount Then
+        Err.Raise vbObjectError + 7807, "SUPP_ExportAndClearArchive", _
+                  "The number of deleted records did not match the export. The deletion will be rolled back."
+    End If
+
+    ws.CommitTrans
+    transactionStarted = False
+
+    MsgBox "Supplier archive export completed successfully." & vbCrLf & vbCrLf & _
+           "Records exported: " & Format$(exportedCount, "#,##0") & vbCrLf & _
+           "Records deleted: " & Format$(deletedCount, "#,##0") & vbCrLf & vbCrLf & _
+           "The verified CSV is saved at:" & vbCrLf & filePath, _
+           vbInformation, "Supplier Archive Completed"
+
+CleanExit:
+    On Error Resume Next
+    If Not rs Is Nothing Then rs.Close
+    If Not stream Is Nothing Then
+        If stream.State <> 0 Then stream.Close
+    End If
+    If Not verifyStream Is Nothing Then
+        If verifyStream.State <> 0 Then verifyStream.Close
+    End If
+
+    Set rs = Nothing
+    Set stream = Nothing
+    Set verifyStream = Nothing
+    Set fso = Nothing
+    Set ids = Nothing
+    Set ws = Nothing
+    Set db = Nothing
+    Exit Sub
+
+ExportError:
+    errorNumber = Err.Number
+    errorDescription = Err.Description
+
+    On Error Resume Next
+    If transactionStarted Then ws.Rollback
+
+    If Not rs Is Nothing Then rs.Close
+    If Not stream Is Nothing Then
+        If stream.State <> 0 Then stream.Close
+    End If
+    If Not verifyStream Is Nothing Then
+        If verifyStream.State <> 0 Then verifyStream.Close
+    End If
+
+    MsgBox "The supplier archive export did not complete." & vbCrLf & vbCrLf & _
+           "Error " & errorNumber & ": " & errorDescription & vbCrLf & vbCrLf & _
+           "No archive records have been intentionally removed. " & _
+           "If deletion had started, the transaction was rolled back.", _
+           vbCritical, "Supplier Archive Export Failed"
+
+    Resume CleanExit
+
+End Sub
+
+Private Function SUPP_AR_NextFilePath() As String
+
+    Dim baseName As String
+    Dim candidate As String
+    Dim suffix As Long
+
+    baseName = "SupplierArchive_" & Format$(Now, "yyyymmdd_hhnnss")
+    candidate = SUPP_AR_EXPORT_FOLDER & "\" & baseName & ".csv"
+
+    Do While Len(Dir$(candidate)) > 0
+        suffix = suffix + 1
+        candidate = SUPP_AR_EXPORT_FOLDER & "\" & baseName & "_" & _
+                    Format$(suffix, "000") & ".csv"
+    Loop
+
+    SUPP_AR_NextFilePath = candidate
+
+End Function
+
+Private Function SUPP_AR_FieldValue(ByVal fld As DAO.Field) As Variant
+
+    If IsNull(fld.Value) Then
+        SUPP_AR_FieldValue = vbNullString
+    ElseIf fld.Type = dbDate Then
+        SUPP_AR_FieldValue = Format$(fld.Value, "yyyy-mm-dd hh:nn:ss")
+    ElseIf fld.Type = dbBoolean Then
+        SUPP_AR_FieldValue = IIf(CBool(fld.Value), "TRUE", "FALSE")
+    Else
+        SUPP_AR_FieldValue = fld.Value
+    End If
+
+End Function
+
+Private Function SUPP_AR_CSVValue(ByVal value As Variant) As String
+
+    Dim textValue As String
+
+    If IsNull(value) Or IsEmpty(value) Then
+        textValue = vbNullString
+    Else
+        textValue = CStr(value)
+    End If
+
+    'Quote every field and escape embedded quotes per CSV convention.
+    SUPP_AR_CSVValue = """" & Replace(textValue, """", """""") & """"
+
+End Function
+
+Private Function SUPP_AR_CountCSVRecords(ByVal csvText As String) As Long
+
+    Dim position As Long
+    Dim character As String
+    Dim insideQuotes As Boolean
+    Dim recordCount As Long
+
+    position = 1
+
+    Do While position <= Len(csvText)
+
+        character = Mid$(csvText, position, 1)
+
+        If character = """" Then
+
+            If insideQuotes And position < Len(csvText) And _
+               Mid$(csvText, position + 1, 1) = """" Then
+                position = position + 1
+            Else
+                insideQuotes = Not insideQuotes
+            End If
+
+        ElseIf character = vbLf And Not insideQuotes Then
+            recordCount = recordCount + 1
+        End If
+
+        position = position + 1
+    Loop
+
+    If insideQuotes Then
+        Err.Raise vbObjectError + 7808, "SUPP_AR_CountCSVRecords", _
+                  "The CSV contains an unclosed quoted field."
+    End If
+
+    'Handle a final record without a trailing line break.
+    If Len(csvText) > 0 Then
+        If Right$(csvText, 1) <> vbLf Then recordCount = recordCount + 1
+    End If
+
+    SUPP_AR_CountCSVRecords = recordCount
+
+End Function

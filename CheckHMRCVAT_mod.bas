@@ -457,6 +457,7 @@ End Function
 
 Private Function HMRC_CheckExtractAddress(ByVal html As String, ByVal labelText As String) As String
     Dim re As Object, matches As Object
+    Dim brRegex As Object
     Dim pattern As String, rawAddress As String
 
     pattern = "<h3\b[^>]*>\s*" & HMRC_CheckRegexEscape(labelText) & _
@@ -471,9 +472,15 @@ Private Function HMRC_CheckExtractAddress(ByVal html As String, ByVal labelText 
 
     If matches.count > 0 Then
         rawAddress = matches(0).SubMatches(0)
-        rawAddress = Replace(rawAddress, "<br/>", vbLf, 1, -1, vbTextCompare)
-        rawAddress = Replace(rawAddress, "<br />", vbLf, 1, -1, vbTextCompare)
-        rawAddress = Replace(rawAddress, "<br>", vbLf, 1, -1, vbTextCompare)
+
+        'HMRC may add attributes to its line-break tags.
+        'Match every BR variant and preserve it as a real address line.
+        Set brRegex = CreateObject("VBScript.RegExp")
+        brRegex.Global = True
+        brRegex.IgnoreCase = True
+        brRegex.pattern = "<br\b[^>]*>"
+        rawAddress = brRegex.Replace(rawAddress, vbLf)
+
         HMRC_CheckExtractAddress = HMRC_CheckHtmlToText(rawAddress)
     End If
 End Function

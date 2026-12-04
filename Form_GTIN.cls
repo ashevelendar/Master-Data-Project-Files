@@ -208,8 +208,8 @@ Private Sub RunCompaniesHouseLookup()
         mNumberMatch = "MISMATCH"
     End If
 
-    If SUPP_NormaliseCompanyName(submittedName) = _
-       SUPP_NormaliseCompanyName(mCompanyName) And Len(mCompanyName) > 0 Then
+    If SUPP_NormaliseCompanyNameForMatch(submittedName) = _
+       SUPP_NormaliseCompanyNameForMatch(mCompanyName) And Len(mCompanyName) > 0 Then
         mNameMatch = "MATCH"
     Else
         mNameMatch = "REVIEW REQUIRED"
@@ -339,6 +339,39 @@ End Sub
 Private Sub cmdClose_Click()
     DoCmd.Close acForm, Me.name
 End Sub
+
+'Normalise names for Companies House comparison only.
+'Retains the existing normalisation rules, then applies consistent casing
+'and legal-suffix/bracket handling to both names.
+Private Function SUPP_NormaliseCompanyNameForMatch(ByVal value As String) As String
+
+    Dim re As Object
+
+    value = SUPP_NormaliseCompanyName(value)
+
+    'Remove bracket characters while preserving word separation.
+    value = Replace(value, "(", " ")
+    value = Replace(value, ")", " ")
+    value = Replace(value, "[", " ")
+    value = Replace(value, "]", " ")
+
+    'Convert to Title Case, then standardise the legal suffix.
+    value = StrConv(Trim$(value), vbProperCase)
+
+    Set re = CreateObject("VBScript.RegExp")
+    re.Global = True
+    re.IgnoreCase = True
+    re.Pattern = "\bLimited\b"
+    value = re.Replace(value, "Ltd")
+
+    'Collapse spaces introduced by removing brackets.
+    Do While InStr(value, "  ") > 0
+        value = Replace(value, "  ", " ")
+    Loop
+
+    SUPP_NormaliseCompanyNameForMatch = Trim$(value)
+
+End Function
 
 
 

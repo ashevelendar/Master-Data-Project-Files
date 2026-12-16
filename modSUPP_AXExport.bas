@@ -2,7 +2,7 @@ Attribute VB_Name = "modSUPP_AXExport"
 Option Compare Database
 Option Explicit
 
-' Creates one AX supplier workbook with five worksheets.
+' Creates five separate AX supplier workbooks in one selected folder.
 ' Data source: SUPP_tblSupplierAXPrepared
 ' Supplier code source of truth: SUPP_tblSupplierArchive
 

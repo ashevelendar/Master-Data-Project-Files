@@ -188,8 +188,8 @@ Public Sub SUPP_ExportPreparedSupplier(ByVal archiveID As Long)
     outputFolder = SUPP_AX_SelectFolder()
     If Len(outputFolder) = 0 Then GoTo CleanUp
 
-    If Right$(outputFolder, 1) <> "\\" Then
-        outputFolder = outputFolder & Application.PathSeparator
+    If Right$(outputFolder, 1) <> "\" Then
+        outputFolder = outputFolder & "\"
     End If
 
     sheetNames = Array( _

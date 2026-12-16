@@ -219,11 +219,11 @@ Public Sub SUPP_ExportPreparedSupplier(ByVal archiveID As Long)
     'Build all five output paths before exporting. If any already exist,
     'ask once before allowing Excel to replace them.
     filePaths = Array( _
-        outputFolder & SUPP_AX_SafeFileName(requestRef) & "_VendorMain.xlsx", _
-        outputFolder & SUPP_AX_SafeFileName(requestRef) & "_VendorAddress.xlsx", _
-        outputFolder & SUPP_AX_SafeFileName(requestRef) & "_VendorContacts.xlsx", _
-        outputFolder & SUPP_AX_SafeFileName(requestRef) & "_VendorBankAccounts.xlsx", _
-        outputFolder & SUPP_AX_SafeFileName(requestRef) & "_PurchJournal.xlsx")
+        outputFolder & "VendorMain.xlsx", _
+        outputFolder & "VendorAddress.xlsx", _
+        outputFolder & "VendorContacts.xlsx", _
+        outputFolder & "VendorBankAccounts.xlsx", _
+        outputFolder & "PurchJournal.xlsx")
 
     existingFiles = vbNullString
     For i = LBound(filePaths) To UBound(filePaths)

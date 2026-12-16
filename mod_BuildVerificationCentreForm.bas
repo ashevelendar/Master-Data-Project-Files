@@ -52,6 +52,8 @@ Public Sub SUPP_BuildVerificationCentreForm()
     If SUPP_VC_IsFormLoaded(SUPP_VC_FORM) Then
         DoCmd.Close acForm, SUPP_VC_FORM, acSaveNo
     End If
+    
+
 
     stage = "Creating the Verification Centre form"
     Set frm = CreateForm
@@ -270,12 +272,6 @@ Public Sub SUPP_VC_EnsureAuditFields()
     SUPP_VC_EnsureField db, SUPP_VC_ARCHIVE_TABLE, "SUPP_VATCheckedDate", dbDate
     SUPP_VC_EnsureField db, SUPP_VC_ARCHIVE_TABLE, "SUPP_BankCheckedDate", dbDate
 
-    'Extracted bank details from the supporting supplier documents.
-    SUPP_VC_EnsureField db, SUPP_VC_ARCHIVE_TABLE, "SUPP_External_SortCode", dbText
-    SUPP_VC_EnsureField db, SUPP_VC_ARCHIVE_TABLE, "SUPP_External_AccountNo", dbText
-    SUPP_VC_EnsureField db, SUPP_VC_ARCHIVE_TABLE, "SUPP_PDF_SortCode", dbText
-    SUPP_VC_EnsureField db, SUPP_VC_ARCHIVE_TABLE, "SUPP_PDF_AccountNo", dbText
-
     db.TableDefs.Refresh
     Set db = Nothing
 End Sub
@@ -363,7 +359,7 @@ End Sub
 ' MAIN FORM ENTRY POINT AND CENTRE FORM ACTIONS
 '============================================================
 Public Function SUPP_OpenVerificationCentre() As Boolean
-    On Error GoTo OpenError
+    On Error GoTo openError
 
     Dim rs As DAO.Recordset
     Dim archiveID As Long
@@ -404,7 +400,7 @@ CleanExit:
     Set rs = Nothing
     Exit Function
 
-OpenError:
+openError:
     MsgBox "Could not open the Supplier Verification Centre." & vbCrLf & _
            "Error " & Err.Number & ": " & Err.description, _
            vbExclamation, "Supplier Verification Centre"

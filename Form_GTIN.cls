@@ -7,7 +7,6 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = True
 Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
-
 Option Explicit
 
 '============================================================
@@ -361,7 +360,7 @@ Private Function SUPP_NormaliseCompanyNameForMatch(ByVal value As String) As Str
     Set re = CreateObject("VBScript.RegExp")
     re.Global = True
     re.IgnoreCase = True
-    re.Pattern = "\bLimited\b"
+    re.pattern = "\bLimited\b"
     value = re.Replace(value, "Ltd")
 
     'Collapse spaces introduced by removing brackets.
@@ -372,6 +371,7 @@ Private Function SUPP_NormaliseCompanyNameForMatch(ByVal value As String) As Str
     SUPP_NormaliseCompanyNameForMatch = Trim$(value)
 
 End Function
+
 
 
 

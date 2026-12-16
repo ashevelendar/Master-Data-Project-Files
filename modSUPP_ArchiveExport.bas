@@ -78,10 +78,10 @@ Public Sub SUPP_ExportAndClearArchive()
     'Write field names as the CSV header, excluding Access Attachment fields.
     currentStage = "Building the CSV header"
     outputFieldCount = 0
-    For fieldIndex = 0 To rs.Fields.Count - 1
-        If rs.Fields(fieldIndex).Type <> dbAttachment Then
+    For fieldIndex = 0 To rs.fields.count - 1
+        If rs.fields(fieldIndex).Type <> dbAttachment Then
             If outputFieldCount > 0 Then headerText = headerText & ","
-            headerText = headerText & SUPP_AR_CSVValue(rs.Fields(fieldIndex).Name)
+            headerText = headerText & SUPP_AR_CSVValue(rs.fields(fieldIndex).name)
             outputFieldCount = outputFieldCount + 1
         End If
     Next fieldIndex
@@ -92,7 +92,7 @@ Public Sub SUPP_ExportAndClearArchive()
     'Write every record and capture its primary key for later deletion.
     Do While Not rs.EOF
 
-        idValue = rs.Fields("ID").Value
+        idValue = rs.fields("ID").value
         If IsNull(idValue) Or Not IsNumeric(idValue) Then
             Err.Raise vbObjectError + 7801, "SUPP_ExportAndClearArchive", _
                       "A record has a missing or invalid archive ID. No records were deleted."
@@ -103,16 +103,16 @@ Public Sub SUPP_ExportAndClearArchive()
         rowText = vbNullString
 
         outputFieldCount = 0
-        For fieldIndex = 0 To rs.Fields.Count - 1
+        For fieldIndex = 0 To rs.fields.count - 1
             'Attachment fields (DAO type dbAttachment/101) are intentionally
             'excluded. Their contents are stored in RequestFolders, not here.
-            If rs.Fields(fieldIndex).Type <> dbAttachment Then
+            If rs.fields(fieldIndex).Type <> dbAttachment Then
                 currentStage = "Converting archive record ID " & CLng(idValue) & _
-                               ", field " & rs.Fields(fieldIndex).Name & _
-                               " (DAO type " & rs.Fields(fieldIndex).Type & ")"
+                               ", field " & rs.fields(fieldIndex).name & _
+                               " (DAO type " & rs.fields(fieldIndex).Type & ")"
                 If outputFieldCount > 0 Then rowText = rowText & ","
                 rowText = rowText & SUPP_AR_CSVValue( _
-                    SUPP_AR_FieldValue(rs.Fields(fieldIndex)))
+                    SUPP_AR_FieldValue(rs.fields(fieldIndex)))
                 outputFieldCount = outputFieldCount + 1
             End If
         Next fieldIndex
@@ -126,7 +126,7 @@ Public Sub SUPP_ExportAndClearArchive()
     rs.Close
     Set rs = Nothing
 
-    If exportedCount = 0 Or exportedCount <> ids.Count Then
+    If exportedCount = 0 Or exportedCount <> ids.count Then
         Err.Raise vbObjectError + 7802, "SUPP_ExportAndClearArchive", _
                   "The exported record count did not match the captured archive IDs."
     End If
@@ -174,7 +174,6 @@ Public Sub SUPP_ExportAndClearArchive()
     If MsgBox( _
         "The supplier archive has been exported and verified." & vbCrLf & vbCrLf & _
         "Records exported: " & Format$(exportedCount, "#,##0") & vbCrLf & _
-        "Attachment fields: excluded (stored separately in RequestFolders)" & vbCrLf & _
         "File: " & filePath & vbCrLf & vbCrLf & _
         "Please review the CSV that has just opened." & vbCrLf & vbCrLf & _
         "Click OK to delete ONLY the records included in this export." & vbCrLf & _
@@ -242,7 +241,7 @@ CleanExit:
 
 ExportError:
     errorNumber = Err.Number
-    errorDescription = Err.Description
+    errorDescription = Err.description
 
     On Error Resume Next
     If transactionStarted Then ws.Rollback
@@ -279,7 +278,7 @@ Private Function SUPP_AR_SelectFilePath() As String
     Set picker = Application.FileDialog(msoFileDialogSaveAs)
 
     With picker
-        .Title = "Save Supplier Archive CSV"
+        .title = "Save Supplier Archive CSV"
         .InitialFileName = suggestedName
 
         If .Show <> -1 Then
@@ -316,14 +315,14 @@ End Function
 
 Private Function SUPP_AR_FieldValue(ByVal fld As DAO.Field) As Variant
 
-    If IsNull(fld.Value) Then
+    If IsNull(fld.value) Then
         SUPP_AR_FieldValue = vbNullString
     ElseIf fld.Type = dbDate Then
-        SUPP_AR_FieldValue = Format$(fld.Value, "yyyy-mm-dd hh:nn:ss")
+        SUPP_AR_FieldValue = Format$(fld.value, "yyyy-mm-dd hh:nn:ss")
     ElseIf fld.Type = dbBoolean Then
-        SUPP_AR_FieldValue = IIf(CBool(fld.Value), "TRUE", "FALSE")
+        SUPP_AR_FieldValue = IIf(CBool(fld.value), "TRUE", "FALSE")
     Else
-        SUPP_AR_FieldValue = fld.Value
+        SUPP_AR_FieldValue = fld.value
     End If
 
 End Function
@@ -385,3 +384,4 @@ Private Function SUPP_AR_CountCSVRecords(ByVal csvText As String) As Long
     SUPP_AR_CountCSVRecords = recordCount
 
 End Function
+

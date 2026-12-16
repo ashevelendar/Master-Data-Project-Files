@@ -455,7 +455,7 @@ End Sub
 
 Public Function SUPP_OpenVATCheck() As Boolean
     'Standalone VAT button on Main: use the same latest-import rule as Validate Data.
-    On Error GoTo OpenError
+    On Error GoTo openError
 
     Dim rs As DAO.Recordset
     Dim archiveID As Long
@@ -482,7 +482,7 @@ CleanExit:
     Set rs = Nothing
     Exit Function
 
-OpenError:
+openError:
     MsgBox "Could not open the VAT verification form." & vbCrLf & _
            "Error " & Err.Number & ": " & Err.description, _
            vbExclamation, "Supplier VAT Check"
@@ -491,7 +491,7 @@ End Function
 
 Public Function SUPP_OpenVATCheckForCurrent() As Boolean
     'Companies House form button: use the exact archive ID passed to GTIN.OpenArgs.
-    On Error GoTo OpenError
+    On Error GoTo openError
 
     If Not SUPP_VAT_IsFormLoaded("GTIN") Then
         Err.Raise vbObjectError + 7120, , "The Companies House form is not open."
@@ -505,14 +505,14 @@ Public Function SUPP_OpenVATCheckForCurrent() As Boolean
         SUPP_OpenVATCheckForID(CLng(Forms("GTIN").OpenArgs))
     Exit Function
 
-OpenError:
+openError:
     MsgBox "Could not identify or open the VAT verification form." & vbCrLf & _
            "Error " & Err.Number & ": " & Err.description, _
            vbExclamation, "Supplier VAT Check"
 End Function
 
 Public Function SUPP_OpenVATCheckForID(ByVal archiveID As Long) As Boolean
-    On Error GoTo OpenError
+    On Error GoTo openError
 
     If archiveID <= 0 Then Err.Raise vbObjectError + 7121, , "Invalid supplier archive ID."
 
@@ -526,7 +526,7 @@ Public Function SUPP_OpenVATCheckForID(ByVal archiveID As Long) As Boolean
     SUPP_OpenVATCheckForID = True
     Exit Function
 
-OpenError:
+openError:
     MsgBox "Could not open the VAT verification form." & vbCrLf & _
            "Error " & Err.Number & ": " & Err.description, _
            vbExclamation, "Supplier VAT Check"

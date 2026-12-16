@@ -37,7 +37,7 @@ Private Sub ButtonSaveArchive_Click()
 
 ArchiveExportError:
     MsgBox "Supplier archive export could not be started." & vbCrLf & vbCrLf & _
-           "Error " & Err.Number & ": " & Err.Description, _
+           "Error " & Err.Number & ": " & Err.description, _
            vbCritical, "Supplier Archive Export"
 
 End Sub
@@ -335,6 +335,7 @@ ExportError:
            vbCritical, "Supplier Export"
 
 End Sub
+
 
 
 

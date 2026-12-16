@@ -1,4 +1,5 @@
 Attribute VB_Name = "modSUPP_BankVerificationForm"
+
 Option Compare Database
 Option Explicit
 
@@ -663,5 +664,6 @@ Private Function SUPP_BVF_FormExists( _
     Next obj
 
 End Function
+
 
 

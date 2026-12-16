@@ -1,5 +1,4 @@
 Attribute VB_Name = "modSUPP_BankSharePoint"
-
 Public Sub SUPP_TestExtractBankDetails()
 
     On Error GoTo ErrorHandler
@@ -1054,6 +1053,7 @@ ErrorHandler:
     Resume CleanExit
 
 End Function
+
 
 
 

@@ -481,14 +481,27 @@ Private Function HMRC_CheckExtractAddress(ByVal html As String, ByVal labelText 
         brRegex.pattern = "<br\b[^>]*>"
         rawAddress = brRegex.Replace(rawAddress, vbLf)
 
-        rawAddress = HMRC_CheckHtmlToText(rawAddress)
+rawAddress = HMRC_CheckHtmlToText(rawAddress)
 
-        'Access textboxes expect Windows-style CRLF line endings.
-        'Normalise first to LF, then convert each address break to CRLF.
-        rawAddress = Replace(rawAddress, vbCrLf, vbLf)
-        rawAddress = Replace(rawAddress, vbCr, vbLf)
-        HMRC_CheckExtractAddress = Replace(rawAddress, vbLf, vbCrLf)
-    End If
+'Access textboxes expect Windows-style CRLF line endings.
+'Normalise first to LF, then convert each address break to CRLF.
+rawAddress = Replace(rawAddress, vbCrLf, vbLf)
+rawAddress = Replace(rawAddress, vbCr, vbLf)
+rawAddress = Replace(rawAddress, vbLf, vbCrLf)
+
+'Remove leading and trailing blank lines while preserving internal line breaks.
+rawAddress = Trim$(rawAddress)
+
+Do While Left$(rawAddress, 2) = vbCrLf
+    rawAddress = Mid$(rawAddress, 3)
+Loop
+
+Do While Right$(rawAddress, 2) = vbCrLf
+    rawAddress = Left$(rawAddress, Len(rawAddress) - 2)
+Loop
+
+HMRC_CheckExtractAddress = rawAddress
+End If
 End Function
 
 Private Function HMRC_CheckHtmlToText(ByVal html As String) As String
@@ -541,6 +554,7 @@ Private Function HMRC_CheckRegexEscape(ByVal value As String) As String
     Next item
     HMRC_CheckRegexEscape = value
 End Function
+
 
 
 

@@ -196,7 +196,7 @@ Public Sub SUPP_ExportPreparedSupplier(ByVal archiveID As Long)
     Next i
 
     sheetNames = Array( _
-        "VendorMain", _
+        "Vendor - MainNew", _
         "VendorAddress", _
         "VendorContacts", _
         "VendorBankAccounts", _
@@ -229,7 +229,7 @@ Public Sub SUPP_ExportPreparedSupplier(ByVal archiveID As Long)
     Next i
 
     'Populate each worksheet using the prepared record's existing mappings.
-    SUPP_AX_WriteMain wb.Worksheets("VendorMain"), rs
+    SUPP_AX_WriteMain wb.Worksheets("Vendor - MainNew"), rs
     SUPP_AX_WriteAddress wb.Worksheets("VendorAddress"), rs
     SUPP_AX_WriteContacts wb.Worksheets("VendorContacts"), rs
     SUPP_AX_WriteBank wb.Worksheets("VendorBankAccounts"), rs

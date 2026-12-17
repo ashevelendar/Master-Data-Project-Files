@@ -8,6 +8,7 @@ Option Explicit
 
 Private Const PREP_TABLE As String = "SUPP_tblSupplierAXPrepared"
 Private Const ARCHIVE_TABLE As String = "SUPP_tblSupplierArchive"
+Private Const AX_EXPORT_FOLDER As String = "\\sbseaxlfs01\MasterData\AXDataImportApp\Working"
 
 Public Sub SUPP_ExportLatestImportedSupplier()
     On Error GoTo EH
@@ -184,9 +185,16 @@ Public Sub SUPP_ExportPreparedSupplier(ByVal archiveID As Long)
         If answer <> vbYes Then GoTo CleanUp
     End If
 
-    'Select the folder where both AX import workbooks will be created.
-    outputFolder = SUPP_AX_SaveFolder()
-    If Len(outputFolder) = 0 Then GoTo CleanUp
+    'Always save both AX import workbooks to the shared AX import folder.
+    outputFolder = AX_EXPORT_FOLDER
+
+    If Len(Dir$(outputFolder, vbDirectory)) = 0 Then
+        MsgBox "The AX export folder could not be found or accessed:" & _
+               vbCrLf & outputFolder & vbCrLf & vbCrLf & _
+               "Check your network connection and folder permissions.", _
+               vbExclamation, "Supplier Export"
+        GoTo CleanUp
+    End If
 
     vendorExtractPath = outputFolder & "\VendorExtracts.xlsx"
     dmBisPath = outputFolder & "\DM_BIS_VendorExport_DM.xlsx"
@@ -336,35 +344,6 @@ FieldError:
     SUPP_AX_FieldHasValue = False
 End Function
 
-
-Private Function SUPP_AX_SaveFolder() As String
-    On Error GoTo SaveFolderError
-
-    Dim fd As Object
-
-    Set fd = Application.FileDialog(4) 'msoFileDialogFolderPicker
-
-    With fd
-        .title = "Select AX Supplier Export Folder"
-        .AllowMultiSelect = False
-
-        If .Show = -1 Then
-            SUPP_AX_SaveFolder = .SelectedItems(1)
-        End If
-    End With
-
-SaveFolderExit:
-    On Error Resume Next
-    Set fd = Nothing
-    Exit Function
-
-SaveFolderError:
-    MsgBox "Could not select the export folder." & vbCrLf & _
-           "Error " & Err.Number & ": " & Err.description, _
-           vbExclamation, "Supplier Export"
-    SUPP_AX_SaveFolder = vbNullString
-    Resume SaveFolderExit
-End Function
 
 Private Function SUPP_AX_SafeFileName(ByVal value As String) As String
     Dim badChars As Variant

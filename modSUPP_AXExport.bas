@@ -248,6 +248,9 @@ Public Sub SUPP_ExportPreparedSupplier(ByVal archiveID As Long)
     SUPP_AX_WriteHeaders ws, headers(0)
     SUPP_AX_WriteMain ws, rs
 
+    'AX requires the ISO country/region code, not the country name.
+    ws.Cells(2, 10).Value = "GBR"
+
     wb.SaveAs vendorExtractPath, 51 'xlOpenXMLWorkbook
     wb.Close False
     Set wb = Nothing
@@ -274,6 +277,11 @@ Public Sub SUPP_ExportPreparedSupplier(ByVal archiveID As Long)
 
     'Populate each worksheet using the prepared record's existing mappings.
     SUPP_AX_WriteAddress wb.Worksheets("VendorAddress"), rs
+
+    'AX requires the ISO country/region code, not the country name.
+    'VendorAddress column D is E_CountryRegionID.
+    wb.Worksheets("VendorAddress").Cells(2, 4).Value = "GBR"
+
     SUPP_AX_WriteContacts wb.Worksheets("VendorContacts"), rs
     SUPP_AX_WriteBank wb.Worksheets("VendorBankAccounts"), rs
     SUPP_AX_WritePurchJ wb.Worksheets("PurchJournal"), rs
@@ -406,7 +414,7 @@ Private Sub SUPP_AX_WriteContacts(ByVal ws As Object, ByVal rs As Object)
         ws.Cells(r, 2).value = "Office"
         ws.Cells(r, 3).value = "Phone"
         ws.Cells(r, 4).value = phone
-        ws.Cells(r, 6).value = "Yes"
+        ws.Cells(r, 6).value = "No"
         ws.Cells(r, 7).value = "Business"
         r = r + 1
     End If
@@ -417,7 +425,7 @@ Private Sub SUPP_AX_WriteContacts(ByVal ws As Object, ByVal rs As Object)
         ws.Cells(r, 3).value = "email"
         ws.Cells(r, 4).value = poEmail
         ws.Cells(r, 6).value = "Yes"
-        ws.Cells(r, 7).value = "Business"
+        ws.Cells(r, 7).value = "PO"
         r = r + 1
     End If
 
@@ -426,8 +434,8 @@ Private Sub SUPP_AX_WriteContacts(ByVal ws As Object, ByVal rs As Object)
         ws.Cells(r, 2).value = "Remittance"
         ws.Cells(r, 3).value = "email"
         ws.Cells(r, 4).value = remEmail
-        ws.Cells(r, 6).value = "Yes"
-        ws.Cells(r, 7).value = "Business"
+        ws.Cells(r, 6).value = "No"
+        ws.Cells(r, 7).value = "Remit-to"
     End If
 End Sub
 

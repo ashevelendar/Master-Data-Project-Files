@@ -67,7 +67,10 @@ Public Sub SUPP_ExportPreparedSupplier(ByVal archiveID As Long)
     Dim sql As String
     Dim requestRef As String
     Dim SupplierCode As String
-    Dim outputPath As String
+    Dim outputFolder As String
+    Dim vendorExtractPath As String
+    Dim dmBisPath As String
+    Dim existingFiles As String
     Dim warningText As String
     Dim answer As VbMsgBoxResult
     Dim xl As Object
@@ -181,31 +184,32 @@ Public Sub SUPP_ExportPreparedSupplier(ByVal archiveID As Long)
         If answer <> vbYes Then GoTo CleanUp
     End If
 
-    'Ask only where the finished workbook should be saved.
-    outputPath = SUPP_AX_SavePath(requestRef)
-    If Len(outputPath) = 0 Then GoTo CleanUp
+    'Select the folder where both AX import workbooks will be created.
+    outputFolder = SUPP_AX_SaveFolder()
+    If Len(outputFolder) = 0 Then GoTo CleanUp
 
-    'Create one new workbook with exactly five worksheets.
-    Set xl = CreateObject("Excel.Application")
-    xl.Visible = False
-    xl.DisplayAlerts = False
+    vendorExtractPath = outputFolder & "\VendorExtracts.xlsx"
+    dmBisPath = outputFolder & "\DM_BIS_VendorExport_DM.xlsx"
 
-    Set wb = xl.Workbooks.Add(-4167) 'xlWBATWorksheet
+    'Ask once before replacing either existing export file.
+    If Len(Dir$(vendorExtractPath)) > 0 Then
+        existingFiles = existingFiles & vbCrLf & "- VendorExtracts.xlsx"
+    End If
 
-    For i = 1 To 4
-        wb.Worksheets.Add After:=wb.Worksheets(wb.Worksheets.count)
-    Next i
+    If Len(Dir$(dmBisPath)) > 0 Then
+        existingFiles = existingFiles & vbCrLf & "- DM_BIS_VendorExport_DM.xlsx"
+    End If
 
-    sheetNames = Array( _
-        "VendorMain", _
-        "VendorAddress", _
-        "VendorContacts", _
-        "VendorBankAccounts", _
-        "PurchJournal")
+    If Len(existingFiles) > 0 Then
+        answer = MsgBox( _
+            "The following export file(s) already exist:" & vbCrLf & _
+            existingFiles & vbCrLf & vbCrLf & _
+            "Do you want to overwrite them?", _
+            vbQuestion + vbYesNo + vbDefaultButton2, _
+            "Overwrite Supplier Exports")
 
-    For i = 0 To 4
-        wb.Worksheets(i + 1).name = CStr(sheetNames(i))
-    Next i
+        If answer <> vbYes Then GoTo CleanUp
+    End If
 
     'These headers are taken from the supplied AX example workbooks.
     headers = Array( _
@@ -224,30 +228,61 @@ Public Sub SUPP_ExportPreparedSupplier(ByVal archiveID As Long)
         Array("A_AccountNum", "A_DocumentStatus", "AutoSummary", "Exclude") _
     )
 
-    For i = 0 To 4
+    Set xl = CreateObject("Excel.Application")
+    xl.Visible = False
+    xl.DisplayAlerts = False
+
+    'WORKBOOK 1: VendorExtracts.xlsx, Vendor - MainNew only.
+    Set wb = xl.Workbooks.Add(-4167) 'xlWBATWorksheet
+    Set ws = wb.Worksheets(1)
+    ws.name = "Vendor - MainNew"
+
+    SUPP_AX_WriteHeaders ws, headers(0)
+    SUPP_AX_WriteMain ws, rs
+
+    wb.SaveAs vendorExtractPath, 51 'xlOpenXMLWorkbook
+    wb.Close False
+    Set wb = Nothing
+    Set ws = Nothing
+
+    'WORKBOOK 2: DM_BIS_VendorExport_DM.xlsx, four worksheets.
+    Set wb = xl.Workbooks.Add(-4167) 'xlWBATWorksheet
+
+    For i = 1 To 3
+        wb.Worksheets.Add After:=wb.Worksheets(wb.Worksheets.count)
+    Next i
+
+    sheetNames = Array( _
+        "VendorAddress", _
+        "VendorContacts", _
+        "VendorBankAccounts", _
+        "PurchJournal")
+
+    For i = 0 To 3
+        wb.Worksheets(i + 1).name = CStr(sheetNames(i))
         Set ws = wb.Worksheets(CStr(sheetNames(i)))
-        SUPP_AX_WriteHeaders ws, headers(i)
+        SUPP_AX_WriteHeaders ws, headers(i + 1)
     Next i
 
     'Populate each worksheet using the prepared record's existing mappings.
-    SUPP_AX_WriteMain wb.Worksheets("VendorMain"), rs
     SUPP_AX_WriteAddress wb.Worksheets("VendorAddress"), rs
     SUPP_AX_WriteContacts wb.Worksheets("VendorContacts"), rs
     SUPP_AX_WriteBank wb.Worksheets("VendorBankAccounts"), rs
     SUPP_AX_WritePurchJ wb.Worksheets("PurchJournal"), rs
 
-    wb.SaveAs outputPath, 51 'xlOpenXMLWorkbook
+    wb.SaveAs dmBisPath, 51 'xlOpenXMLWorkbook
     wb.Close False
     Set wb = Nothing
 
     xl.Quit
     Set xl = Nothing
 
-    MsgBox "Supplier AX export created successfully." & vbCrLf & vbCrLf & _
+    MsgBox "Supplier AX exports created successfully." & vbCrLf & vbCrLf & _
            "Request: " & requestRef & vbCrLf & _
            "AX Supplier Code: " & IIf(Len(SupplierCode) = 0, "(not assigned)", SupplierCode) & _
-           vbCrLf & "Worksheets: 5" & vbCrLf & _
-           "File: " & outputPath, _
+           vbCrLf & vbCrLf & _
+           "Vendor main: " & vendorExtractPath & vbCrLf & _
+           "Other supplier data: " & dmBisPath, _
            vbInformation, "Supplier Export"
 
 CleanUp:
@@ -302,43 +337,34 @@ FieldError:
 End Function
 
 
-Private Function SUPP_AX_SavePath(ByVal requestRef As String) As String
-    On Error GoTo SavePathError
+Private Function SUPP_AX_SaveFolder() As String
+    On Error GoTo SaveFolderError
 
     Dim fd As Object
-    Dim suggestedName As String
 
-    suggestedName = SUPP_AX_SafeFileName(requestRef) & "_AX_Export.xlsx"
-
-    Set fd = Application.FileDialog(2) 'msoFileDialogSaveAs
+    Set fd = Application.FileDialog(4) 'msoFileDialogFolderPicker
 
     With fd
-        .title = "Save AX Supplier Export"
-        .InitialFileName = suggestedName
+        .title = "Select AX Supplier Export Folder"
         .AllowMultiSelect = False
 
         If .Show = -1 Then
-            SUPP_AX_SavePath = .SelectedItems(1)
-
-            If LCase$(Right$(SUPP_AX_SavePath, 5)) <> ".xlsx" Then
-                SUPP_AX_SavePath = SUPP_AX_SavePath & ".xlsx"
-            End If
+            SUPP_AX_SaveFolder = .SelectedItems(1)
         End If
     End With
 
-SavePathExit:
+SaveFolderExit:
     On Error Resume Next
     Set fd = Nothing
     Exit Function
 
-SavePathError:
-    MsgBox "Could not select the export destination." & vbCrLf & _
+SaveFolderError:
+    MsgBox "Could not select the export folder." & vbCrLf & _
            "Error " & Err.Number & ": " & Err.description, _
            vbExclamation, "Supplier Export"
-    SUPP_AX_SavePath = vbNullString
-    Resume SavePathExit
+    SUPP_AX_SaveFolder = vbNullString
+    Resume SaveFolderExit
 End Function
-
 
 Private Function SUPP_AX_SafeFileName(ByVal value As String) As String
     Dim badChars As Variant

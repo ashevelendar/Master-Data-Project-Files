@@ -233,7 +233,7 @@ Public Sub SUPP_ExportPreparedSupplier(ByVal archiveID As Long)
               "A_VATNum", "B_KnownAs", "RecordType", "InvoiceType", "A_OrganizationNumber"), _
         Array("A_AccountNum", "E_LocationName", "E_IsLocationOwner", "E_CountryRegionID", _
               "E_County", "E_ZipCode", "Street1", "Street2", "Street3", "street4", _
-              "E_Street", "E_City", "E_State", "E_IsPrimary", "E_Purpose", _
+              "E_Street", "E_City", "E_State", "E_IsPrimary", "E_IsPrimaryForCountry", "E_Purpose", _
               "E_CountyDesc", "E_Location", "", "Comments"), _
         Array("A_AccountNum", "F_LocationName", "F_Type", "F_Locator", _
               "F_LocatorExtension", "F_IsPrimary", "F_Purpose"), _
@@ -579,7 +579,7 @@ Private Sub SUPP_AX_WriteAddress(ByVal ws As Object, ByVal rs As Object)
         "VA_A_AccountNum", "VA_E_LocationName", "VA_E_IsLocationOwner", _
         "VA_E_CountryRegionID", "VA_E_County", "VA_E_ZipCode", "VA_Street1", _
         "VA_Street2", "VA_Street3", "VA_street4", "VA_E_Street", "VA_E_City", _
-        "VA_E_State", "VA_E_IsPrimary", "VA_E_Purpose", "VA_E_CountyDesc", _
+        "VA_E_State", "VA_E_IsPrimary", "VA_E_IsPrimaryForCountry", "VA_E_Purpose", "VA_E_CountyDesc", _
         "VA_E_Location", "VA_Column18", "VA_Comments")
 
     SUPP_AX_WriteFields ws, rs, fields, 2

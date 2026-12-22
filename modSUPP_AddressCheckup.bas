@@ -514,22 +514,36 @@ Private Sub SUPP_AC_AddCheckBox(ByVal frm As Access.Form, _
                                 ByVal controlWidth As Long, _
                                 ByVal defaultValue As Boolean)
     Dim ctl As Object
+    Dim stepText As String
 
+    On Error GoTo CheckBoxError
+
+    stepText = "Creating checkbox control"
+    'Pass the actual control name to CreateControl, not the caption.
     Set ctl = Application.CreateControl(frm.Name, acCheckBox, acDetail, , _
-        captionText, leftPos, topPos, controlWidth, 360)
-    ctl.Name = controlName
+        controlName, leftPos, topPos, controlWidth, 360)
+
+    stepText = "Setting checkbox caption"
     ctl.Caption = captionText
+
+    stepText = "Setting checkbox ControlSource"
     ctl.ControlSource = vbNullString
-    'Value is not available while a form is in Design view.
-    'DefaultValue is the supported design-time property for a checkbox.
+
+    stepText = "Setting checkbox DefaultValue"
     ctl.DefaultValue = IIf(defaultValue, "True", "False")
-    ctl.Left = leftPos
-    ctl.Top = topPos
-    ctl.Width = controlWidth
-    ctl.Height = 360
+
+    stepText = "Setting checkbox font"
     ctl.FontName = "Segoe UI"
     ctl.FontSize = 10
+
+    stepText = "Setting checkbox TabStop"
     ctl.TabStop = True
+
+    Exit Sub
+
+CheckBoxError:
+    Err.Raise vbObjectError + 7891, "SUPP_AC_AddCheckBox", _
+        "Failed while " & stepText & ". Original error " & Err.Number & ": " & Err.Description
 End Sub
 
 

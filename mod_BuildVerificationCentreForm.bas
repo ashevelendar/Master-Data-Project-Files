@@ -48,6 +48,9 @@ Public Sub SUPP_BuildVerificationCentreForm()
     stage = "Creating the persistent audit fields"
     SUPP_VC_EnsureAuditFields
 
+    stage = "Building the supplier Address Check-up form"
+    SUPP_AC_BuildAddressCheckupForm
+
     stage = "Closing an existing Verification Centre form"
     If SUPP_VC_IsFormLoaded(SUPP_VC_FORM) Then
         DoCmd.Close acForm, SUPP_VC_FORM, acSaveNo
@@ -210,6 +213,8 @@ Private Sub SUPP_VC_ConfigureCentreForm(ByVal frm As Access.Form)
         SUPP_VC_MARGIN, y, 2400, "=SUPP_VC_RefreshCentre()"
     SUPP_VC_AddButton frm, "SUPP_VC_cmdClose", "CLOSE CENTRE", _
         SUPP_VC_MARGIN + 2700, y, 2400, "=SUPP_VC_CloseCentre()"
+    SUPP_VC_AddButton frm, "SUPP_VC_cmdAddressCheckup", "ADDRESS CHECK-UP", _
+        SUPP_VC_MARGIN + 5400, y, 3000, "=SUPP_AC_OpenAddressCheckup()"
 
     frm.Section(acDetail).Height = y + SUPP_VC_BUTTON_HEIGHT + 420
 End Sub

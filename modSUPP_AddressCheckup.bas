@@ -200,16 +200,6 @@ Private Sub SUPP_AC_ConfigureForm(ByVal frm As Access.Form)
     SUPP_AC_StyleControl ctl, False
     y = y + 660
 
-    buildStep = "Creating Primary checkbox"
-    SUPP_AC_AddCheckBox frm, "SUPP_AC_chkPrimary", _
-        "Primary", inputLeft, y, 1800, True
-    y = y + 450
-
-    buildStep = "Creating Primary for country checkbox"
-    SUPP_AC_AddCheckBox frm, "SUPP_AC_chkPrimaryForCountry", _
-        "Primary for country", inputLeft, y, 3000, True
-    y = y + 780
-
     buildStep = "Creating OK button"
     SUPP_AC_AddButton frm, "SUPP_AC_cmdOK", "OK", _
         frm.Width - 3300, y, 1350, "=SUPP_AC_Save()"
@@ -319,9 +309,6 @@ Public Function SUPP_AC_LoadForm() As Boolean
         .Controls("SUPP_AC_txtCity").Value = Nz(rs.Fields("VA_E_City").Value, vbNullString)
         .Controls("SUPP_AC_txtState").Value = Nz(rs.Fields("VA_E_State").Value, vbNullString)
         .Controls("SUPP_AC_txtCounty").Value = Nz(rs.Fields("VA_E_County").Value, vbNullString)
-        .Controls("SUPP_AC_chkPrimary").Value = SUPP_AC_ToBoolean(rs.Fields("VA_E_IsPrimary").Value)
-        .Controls("SUPP_AC_chkPrimaryForCountry").Value = _
-            SUPP_AC_ToBoolean(rs.Fields("VA_E_IsPrimaryForCountry").Value)
     End With
 
     rs.Close
@@ -384,18 +371,6 @@ Public Function SUPP_AC_Save() As Boolean
     rs.Fields("VA_E_County").Value = SUPP_AC_NullIfBlank( _
         Forms(SUPP_AC_FORM).Controls("SUPP_AC_txtCounty").Value)
 
-    If CBool(Nz(Forms(SUPP_AC_FORM).Controls("SUPP_AC_chkPrimary").Value, False)) Then
-        rs.Fields("VA_E_IsPrimary").Value = "YES"
-    Else
-        rs.Fields("VA_E_IsPrimary").Value = "NO"
-    End If
-
-    If CBool(Nz(Forms(SUPP_AC_FORM).Controls("SUPP_AC_chkPrimaryForCountry").Value, False)) Then
-        rs.Fields("VA_E_IsPrimaryForCountry").Value = "YES"
-    Else
-        rs.Fields("VA_E_IsPrimaryForCountry").Value = "NO"
-    End If
-
     rs.Update
     rs.Close
     Set rs = Nothing
@@ -454,22 +429,6 @@ Private Sub SUPP_AC_EnsurePrimaryCountryField()
 End Sub
 
 
-Private Function SUPP_AC_ToBoolean(ByVal value As Variant) As Boolean
-    Dim textValue As String
-
-    If IsNull(value) Or IsEmpty(value) Then Exit Function
-
-    If VarType(value) = vbBoolean Then
-        SUPP_AC_ToBoolean = CBool(value)
-        Exit Function
-    End If
-
-    textValue = UCase$(Trim$(CStr(value)))
-    SUPP_AC_ToBoolean = (textValue = "YES" Or textValue = "TRUE" Or _
-                         textValue = "1" Or textValue = "-1")
-End Function
-
-
 Private Function SUPP_AC_NullIfBlank(ByVal value As Variant) As Variant
     If IsNull(value) Or IsEmpty(value) Then
         SUPP_AC_NullIfBlank = Null
@@ -504,47 +463,6 @@ Private Function SUPP_AC_AddTextBox(ByVal frm As Access.Form, _
 
     Set SUPP_AC_AddTextBox = ctl
 End Function
-
-
-Private Sub SUPP_AC_AddCheckBox(ByVal frm As Access.Form, _
-                                ByVal controlName As String, _
-                                ByVal captionText As String, _
-                                ByVal leftPos As Long, _
-                                ByVal topPos As Long, _
-                                ByVal controlWidth As Long, _
-                                ByVal defaultValue As Boolean)
-    Dim ctl As Object
-    Dim stepText As String
-
-    On Error GoTo CheckBoxError
-
-    stepText = "Creating checkbox control"
-    'Pass the actual control name to CreateControl, not the caption.
-    Set ctl = Application.CreateControl(frm.Name, acCheckBox, acDetail, , _
-        controlName, leftPos, topPos, controlWidth, 360)
-
-    stepText = "Setting checkbox caption"
-    ctl.Caption = captionText
-
-    stepText = "Setting checkbox ControlSource"
-    ctl.ControlSource = vbNullString
-
-    stepText = "Setting checkbox DefaultValue"
-    ctl.DefaultValue = IIf(defaultValue, "True", "False")
-
-    stepText = "Setting checkbox font"
-    ctl.FontName = "Segoe UI"
-    ctl.FontSize = 10
-
-    stepText = "Setting checkbox TabStop"
-    ctl.TabStop = True
-
-    Exit Sub
-
-CheckBoxError:
-    Err.Raise vbObjectError + 7891, "SUPP_AC_AddCheckBox", _
-        "Failed while " & stepText & ". Original error " & Err.Number & ": " & Err.Description
-End Sub
 
 
 Private Sub SUPP_AC_AddLabel(ByVal frm As Access.Form, _

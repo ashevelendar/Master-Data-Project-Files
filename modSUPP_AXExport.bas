@@ -607,7 +607,7 @@ Private Sub SUPP_AX_WriteContacts(ByVal ws As Object, ByVal rs As Object)
         ws.Cells(r, 2).value = "Office"
         ws.Cells(r, 3).value = "Phone"
         ws.Cells(r, 4).value = phone
-        ws.Cells(r, 6).value = "No"
+        ws.Cells(r, 6).value = "Yes"
         ws.Cells(r, 7).value = "Business"
         r = r + 1
     End If

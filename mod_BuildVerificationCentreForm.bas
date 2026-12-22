@@ -182,12 +182,12 @@ Private Sub SUPP_VC_ConfigureCentreForm(ByVal frm As Access.Form)
         "BANK DETAILS", SUPP_VC_MARGIN + (buttonWidth + SUPP_VC_GAP) * 2, y, buttonWidth, 270, True
     y = y + 390
 
-    SUPP_VC_AddButton frm, "SUPP_VC_cmdCH", "OPEN COMPANIES HOUSE", _
-        SUPP_VC_MARGIN, y, buttonWidth, "=SUPP_VC_RunCompaniesHouse()"
-    SUPP_VC_AddButton frm, "SUPP_VC_cmdVAT", "OPEN VAT CHECK", _
-        SUPP_VC_MARGIN + buttonWidth + SUPP_VC_GAP, y, buttonWidth, "=SUPP_VC_RunVAT()"
-    SUPP_VC_AddButton frm, "SUPP_VC_cmdBank", "OPEN BANK CHECK", _
-        SUPP_VC_MARGIN + (buttonWidth + SUPP_VC_GAP) * 2, y, buttonWidth, "=SUPP_VC_RunBank()"
+    Call SUPP_VC_AddButton(frm, "SUPP_VC_cmdCH", "OPEN COMPANIES HOUSE", _
+        SUPP_VC_MARGIN, y, buttonWidth, "=SUPP_VC_RunCompaniesHouse()")
+    Call SUPP_VC_AddButton(frm, "SUPP_VC_cmdVAT", "OPEN VAT CHECK", _
+        SUPP_VC_MARGIN + buttonWidth + SUPP_VC_GAP, y, buttonWidth, "=SUPP_VC_RunVAT()")
+    Call SUPP_VC_AddButton(frm, "SUPP_VC_cmdBank", "OPEN BANK CHECK", _
+        SUPP_VC_MARGIN + (buttonWidth + SUPP_VC_GAP) * 2, y, buttonWidth, "=SUPP_VC_RunBank()")
     y = y + 660
 
     SUPP_VC_AddLabel frm, "SUPP_VC_lblCHStatus", _

@@ -241,11 +241,19 @@ Public Function SUPP_AC_LoadForm() As Boolean
     If archiveID <= 0 Then Err.Raise vbObjectError + 7821, , "The supplier archive ID is invalid."
 
     'Ensure AX preparation exists for this exact imported supplier.
-    If DCount("*", SUPP_AC_PREP_TABLE, "[SUPP_ArchiveID]=" & archiveID) = 0 Then
+    If Not SUPP_AC_TableExists(SUPP_AC_PREP_TABLE) Then
+        SUPP_PrepareSupplierForAX archiveID
+    ElseIf DCount("*", SUPP_AC_PREP_TABLE, "[SUPP_ArchiveID]=" & archiveID) = 0 Then
         SUPP_PrepareSupplierForAX archiveID
     End If
 
     SUPP_AC_EnsurePrimaryCountryField
+    CurrentDb.Execute _
+        "UPDATE [" & SUPP_AC_PREP_TABLE & "] " & _
+        "SET [VA_E_IsPrimaryForCountry]='YES' " & _
+        "WHERE [SUPP_ArchiveID]=" & archiveID & _
+        " AND ([VA_E_IsPrimaryForCountry] Is Null OR [VA_E_IsPrimaryForCountry]='');", _
+        dbFailOnError
 
     sqlText = "SELECT * FROM [" & SUPP_AC_PREP_TABLE & "] " & _
               "WHERE [SUPP_ArchiveID]=" & archiveID & ";"
@@ -542,6 +550,18 @@ End Sub
 '============================================================
 ' FORM / TABLE HELPERS
 '============================================================
+Private Function SUPP_AC_TableExists(ByVal tableName As String) As Boolean
+    Dim tdf As DAO.TableDef
+
+    On Error Resume Next
+    Set tdf = CurrentDb.TableDefs(tableName)
+    SUPP_AC_TableExists = (Err.Number = 0 And Not tdf Is Nothing)
+    Err.Clear
+    Set tdf = Nothing
+    On Error GoTo 0
+End Function
+
+
 Private Function SUPP_AC_IsFormLoaded(ByVal formName As String) As Boolean
     Dim obj As AccessObject
 

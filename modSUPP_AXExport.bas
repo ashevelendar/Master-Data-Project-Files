@@ -251,6 +251,10 @@ Public Sub SUPP_ExportPreparedSupplier(ByVal archiveID As Long)
     Set ws = wb.Worksheets(1)
     ws.name = "Vendor - MainNew"
 
+    'AX import fields are identifiers and text values. Format as Text before
+    'writing anything so Excel does not strip leading zeroes.
+    ws.Cells.NumberFormat = "@"
+
     SUPP_AX_WriteHeaders ws, headers(0)
     SUPP_AX_WriteMain ws, rs, currencyCode
 
@@ -278,6 +282,12 @@ Public Sub SUPP_ExportPreparedSupplier(ByVal archiveID As Long)
     For i = 0 To 3
         wb.Worksheets(i + 1).name = CStr(sheetNames(i))
         Set ws = wb.Worksheets(CStr(sheetNames(i)))
+
+        'Set the entire export sheet to Text before values are assigned.
+        'This preserves leading zeroes in supplier codes, bank details,
+        'telephone numbers, postcodes and other identifier fields.
+        ws.Cells.NumberFormat = "@"
+
         SUPP_AX_WriteHeaders ws, headers(i + 1)
     Next i
 

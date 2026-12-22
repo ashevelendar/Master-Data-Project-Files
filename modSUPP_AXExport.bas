@@ -294,10 +294,7 @@ Public Sub SUPP_ExportPreparedSupplier(ByVal archiveID As Long)
     'Populate each worksheet using the prepared record's existing mappings.
     SUPP_AX_WriteAddress wb.Worksheets("VendorAddress"), rs
 
-    'AX requires the ISO country/region code, not the country name.
-    'VendorAddress column D is E_CountryRegionID.
-    wb.Worksheets("VendorAddress").Cells(2, 4).value = "GBR"
-
+    'VendorAddress country/region now comes from the reviewed prepared address.
     SUPP_AX_WriteContacts wb.Worksheets("VendorContacts"), rs
     SUPP_AX_WriteBank wb.Worksheets("VendorBankAccounts"), rs
     SUPP_AX_WritePurchJ wb.Worksheets("PurchJournal"), rs

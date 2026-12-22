@@ -82,20 +82,36 @@ Private Sub SUPP_AC_ConfigureForm(ByVal frm As Access.Form)
     Dim inputLeft As Long
     Dim inputWidth As Long
     Dim ctl As Object
+    Dim buildStep As String
 
+    On Error GoTo ConfigureError
+
+    buildStep = "Setting form caption"
     frm.Caption = "Edit address (1) - Supplier account"
+    buildStep = "Setting RecordSource"
     frm.RecordSource = vbNullString
+    buildStep = "Setting DefaultView"
     frm.DefaultView = acDefViewSingle
+    buildStep = "Setting form Width"
     frm.Width = 9300
+    buildStep = "Setting PopUp"
     frm.PopUp = True
+    buildStep = "Setting Modal"
     frm.Modal = True
+    buildStep = "Setting AutoCenter"
     frm.AutoCenter = True
+    buildStep = "Setting AutoResize"
     frm.AutoResize = True
+    buildStep = "Setting NavigationButtons"
     frm.NavigationButtons = False
+    buildStep = "Setting RecordSelectors"
     frm.RecordSelectors = False
+    buildStep = "Setting DividingLines"
     frm.DividingLines = False
+    buildStep = "Setting ScrollBars"
     frm.ScrollBars = 0
     'Use Access default form border style for compatibility.
+    buildStep = "Setting form OnLoad"
     frm.OnLoad = "=SUPP_AC_LoadForm()"
 
     labelWidth = 2300
@@ -140,7 +156,9 @@ Private Sub SUPP_AC_ConfigureForm(ByVal frm As Access.Form)
     Set ctl = SUPP_AC_AddTextBox(frm, "SUPP_AC_txtStreet", _
         inputLeft, y, inputWidth, 1420)
     SUPP_AC_StyleControl ctl, False
+    buildStep = "Setting Street EnterKeyBehavior"
     ctl.EnterKeyBehavior = True
+    buildStep = "Setting Street ScrollBars"
     ctl.ScrollBars = 2
     y = y + 1570
 
@@ -178,7 +196,14 @@ Private Sub SUPP_AC_ConfigureForm(ByVal frm As Access.Form)
     SUPP_AC_AddButton frm, "SUPP_AC_cmdCancel", "Cancel", _
         frm.Width - 1770, y, 1350, "=SUPP_AC_Cancel()"
 
+    buildStep = "Setting detail section height"
+    buildStep = "Setting detail section height"
     frm.Section(acDetail).Height = y + SUPP_AC_BUTTON_HEIGHT + 420
+    Exit Sub
+
+ConfigureError:
+    Err.Raise vbObjectError + 7890, "SUPP_AC_ConfigureForm", _
+        "Failed while " & buildStep & ". Original error " & Err.Number & ": " & Err.Description
 End Sub
 
 

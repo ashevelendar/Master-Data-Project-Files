@@ -254,6 +254,7 @@ Public Sub SUPP_PrepareSupplierForAX(ByVal archiveID As Long)
                   SUPP_GetPreferredText(rsSource, "NewAddress-City", "CurrentAddress-City")
     SUPP_SetValue rsTarget, "VA_E_State", stateValue
     SUPP_SetValue rsTarget, "VA_E_IsPrimary", "YES"
+    SUPP_SetValue rsTarget, "VA_E_IsPrimaryForCountry", "YES"
     SUPP_SetValue rsTarget, "VA_E_Purpose", "Business"
     SUPP_SetValue rsTarget, "VA_E_CountyDesc", Null
     SUPP_SetValue rsTarget, "VA_E_Location", SupplierCode
@@ -717,6 +718,7 @@ Private Sub SUPP_EnsurePreparedTable()
     SUPP_EnsureTextField tdf, "VA_E_City", 100
     SUPP_EnsureTextField tdf, "VA_E_State", 100
     SUPP_EnsureTextField tdf, "VA_E_IsPrimary", 10
+    SUPP_EnsureTextField tdf, "VA_E_IsPrimaryForCountry", 10
     SUPP_EnsureTextField tdf, "VA_E_Purpose", 50
     SUPP_EnsureTextField tdf, "VA_E_CountyDesc", 100
     SUPP_EnsureTextField tdf, "VA_E_Location", 50

@@ -119,40 +119,51 @@ Private Sub SUPP_AC_ConfigureForm(ByVal frm As Access.Form)
     inputWidth = 5800
     y = 360
 
+    buildStep = "Creating Location ID label"
     SUPP_AC_AddLabel frm, "SUPP_AC_lblLocationID", _
         "Location ID:", SUPP_AC_MARGIN, y + 60, labelWidth, 300, False
+    buildStep = "Creating Location ID textbox"
     Set ctl = SUPP_AC_AddTextBox(frm, "SUPP_AC_txtLocationID", _
         inputLeft, y, inputWidth, 420)
     SUPP_AC_StyleControl ctl, True
     y = y + 570
 
+    buildStep = "Creating Name or description label"
     SUPP_AC_AddLabel frm, "SUPP_AC_lblName", _
         "Name or description:", SUPP_AC_MARGIN, y + 60, labelWidth, 300, False
+    buildStep = "Creating Name or description textbox"
     Set ctl = SUPP_AC_AddTextBox(frm, "SUPP_AC_txtLocationName", _
         inputLeft, y, inputWidth, 420)
     SUPP_AC_StyleControl ctl, False
     y = y + 720
 
+    buildStep = "Creating Address heading"
     SUPP_AC_AddLabel frm, "SUPP_AC_lblAddress", _
         "Address", SUPP_AC_MARGIN, y, inputLeft + inputWidth - SUPP_AC_MARGIN, 360, True
     y = y + 480
 
+    buildStep = "Creating Country/region label"
     SUPP_AC_AddLabel frm, "SUPP_AC_lblCountry", _
         "Country/region:", SUPP_AC_MARGIN + 180, y + 60, labelWidth - 180, 300, False
+    buildStep = "Creating Country/region textbox"
     Set ctl = SUPP_AC_AddTextBox(frm, "SUPP_AC_txtCountryRegion", _
         inputLeft, y, inputWidth, 420)
     SUPP_AC_StyleControl ctl, True
     y = y + 570
 
+    buildStep = "Creating Postcode label"
     SUPP_AC_AddLabel frm, "SUPP_AC_lblPostcode", _
         "Postcode:", SUPP_AC_MARGIN + 180, y + 60, labelWidth - 180, 300, False
+    buildStep = "Creating Postcode textbox"
     Set ctl = SUPP_AC_AddTextBox(frm, "SUPP_AC_txtPostcode", _
         inputLeft, y, inputWidth, 420)
     SUPP_AC_StyleControl ctl, False
     y = y + 570
 
+    buildStep = "Creating Street label"
     SUPP_AC_AddLabel frm, "SUPP_AC_lblStreet", _
         "Street:", SUPP_AC_MARGIN + 180, y + 60, labelWidth - 180, 300, False
+    buildStep = "Creating Street textbox"
     Set ctl = SUPP_AC_AddTextBox(frm, "SUPP_AC_txtStreet", _
         inputLeft, y, inputWidth, 1420)
     SUPP_AC_StyleControl ctl, False
@@ -162,37 +173,47 @@ Private Sub SUPP_AC_ConfigureForm(ByVal frm As Access.Form)
     ctl.ScrollBars = 2
     y = y + 1570
 
+    buildStep = "Creating City label"
     SUPP_AC_AddLabel frm, "SUPP_AC_lblCity", _
         "City:", SUPP_AC_MARGIN + 180, y + 60, labelWidth - 180, 300, False
+    buildStep = "Creating City textbox"
     Set ctl = SUPP_AC_AddTextBox(frm, "SUPP_AC_txtCity", _
         inputLeft, y, inputWidth, 420)
     SUPP_AC_StyleControl ctl, False
     y = y + 570
 
+    buildStep = "Creating State label"
     SUPP_AC_AddLabel frm, "SUPP_AC_lblState", _
         "State:", SUPP_AC_MARGIN + 180, y + 60, labelWidth - 180, 300, False
+    buildStep = "Creating State textbox"
     Set ctl = SUPP_AC_AddTextBox(frm, "SUPP_AC_txtState", _
         inputLeft, y, inputWidth, 420)
     SUPP_AC_StyleControl ctl, False
     y = y + 570
 
+    buildStep = "Creating County label"
     SUPP_AC_AddLabel frm, "SUPP_AC_lblCounty", _
         "County:", SUPP_AC_MARGIN + 180, y + 60, labelWidth - 180, 300, False
+    buildStep = "Creating County textbox"
     Set ctl = SUPP_AC_AddTextBox(frm, "SUPP_AC_txtCounty", _
         inputLeft, y, inputWidth, 420)
     SUPP_AC_StyleControl ctl, False
     y = y + 660
 
+    buildStep = "Creating Primary checkbox"
     SUPP_AC_AddCheckBox frm, "SUPP_AC_chkPrimary", _
         "Primary", inputLeft, y, 1800, True
     y = y + 450
 
+    buildStep = "Creating Primary for country checkbox"
     SUPP_AC_AddCheckBox frm, "SUPP_AC_chkPrimaryForCountry", _
         "Primary for country", inputLeft, y, 3000, True
     y = y + 780
 
+    buildStep = "Creating OK button"
     SUPP_AC_AddButton frm, "SUPP_AC_cmdOK", "OK", _
         frm.Width - 3300, y, 1350, "=SUPP_AC_Save()"
+    buildStep = "Creating Cancel button"
     SUPP_AC_AddButton frm, "SUPP_AC_cmdCancel", "Cancel", _
         frm.Width - 1770, y, 1350, "=SUPP_AC_Cancel()"
 

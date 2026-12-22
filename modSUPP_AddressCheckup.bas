@@ -125,7 +125,7 @@ Private Sub SUPP_AC_ConfigureForm(ByVal frm As Access.Form)
         "Country/region:", SUPP_AC_MARGIN + 180, y + 60, labelWidth - 180, 300, False
     Set ctl = SUPP_AC_AddTextBox(frm, "SUPP_AC_txtCountryRegion", _
         inputLeft, y, inputWidth, 420)
-    SUPP_AC_StyleControl ctl, False
+    SUPP_AC_StyleControl ctl, True
     y = y + 570
 
     SUPP_AC_AddLabel frm, "SUPP_AC_lblPostcode", _
@@ -267,7 +267,8 @@ Public Function SUPP_AC_LoadForm() As Boolean
     With Forms(SUPP_AC_FORM)
         .Controls("SUPP_AC_txtLocationID").Value = Nz(rs.Fields("VA_E_Location").Value, vbNullString)
         .Controls("SUPP_AC_txtLocationName").Value = Nz(rs.Fields("VA_E_LocationName").Value, vbNullString)
-        .Controls("SUPP_AC_txtCountryRegion").Value = Nz(rs.Fields("VA_E_CountryRegionID").Value, vbNullString)
+        'AX expects the address country/region to be the ISO AX code GBR.
+        .Controls("SUPP_AC_txtCountryRegion").Value = "GBR"
         .Controls("SUPP_AC_txtPostcode").Value = Nz(rs.Fields("VA_E_ZipCode").Value, vbNullString)
         .Controls("SUPP_AC_txtStreet").Value = Nz(rs.Fields("VA_E_Street").Value, vbNullString)
         .Controls("SUPP_AC_txtCity").Value = Nz(rs.Fields("VA_E_City").Value, vbNullString)
@@ -325,8 +326,8 @@ Public Function SUPP_AC_Save() As Boolean
 
     rs.Edit
     rs.Fields("VA_E_LocationName").Value = locationName
-    rs.Fields("VA_E_CountryRegionID").Value = SUPP_AC_NullIfBlank( _
-        Forms(SUPP_AC_FORM).Controls("SUPP_AC_txtCountryRegion").Value)
+    'Keep the AX address country/region fixed to GBR.
+    rs.Fields("VA_E_CountryRegionID").Value = "GBR"
     rs.Fields("VA_E_ZipCode").Value = SUPP_AC_NullIfBlank( _
         Forms(SUPP_AC_FORM).Controls("SUPP_AC_txtPostcode").Value)
     rs.Fields("VA_E_Street").Value = SUPP_AC_NullIfBlank( _

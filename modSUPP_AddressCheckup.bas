@@ -520,7 +520,9 @@ Private Sub SUPP_AC_AddCheckBox(ByVal frm As Access.Form, _
     ctl.Name = controlName
     ctl.Caption = captionText
     ctl.ControlSource = vbNullString
-    ctl.Value = defaultValue
+    'Value is not available while a form is in Design view.
+    'DefaultValue is the supported design-time property for a checkbox.
+    ctl.DefaultValue = IIf(defaultValue, "True", "False")
     ctl.Left = leftPos
     ctl.Top = topPos
     ctl.Width = controlWidth

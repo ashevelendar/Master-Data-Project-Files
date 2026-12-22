@@ -79,6 +79,7 @@ Public Sub SUPP_ExportPreparedSupplier(ByVal archiveID As Long)
     Dim ws As Object
     Dim sheetNames As Variant
     Dim headers As Variant
+    Dim currencyCode As String
     Dim i As Long
 
     Set db = CurrentDb
@@ -219,6 +220,11 @@ Public Sub SUPP_ExportPreparedSupplier(ByVal archiveID As Long)
         If answer <> vbYes Then GoTo CleanUp
     End If
 
+    'Resolve currency before Excel creates or replaces either export file.
+    'Only the exported value is changed. The archive and prepared data remain untouched.
+    currencyCode = SUPP_AX_ResolveCurrency(Nz(rs.fields("VM_A_Currency").value, vbNullString))
+    If Len(currencyCode) = 0 Then GoTo CleanUp
+
     'These headers are taken from the supplied AX example workbooks.
     headers = Array( _
         Array("A_AccountNum", "B_NameAlias", "A_VendGroup", "B_LanguageId", _
@@ -246,7 +252,7 @@ Public Sub SUPP_ExportPreparedSupplier(ByVal archiveID As Long)
     ws.name = "Vendor - MainNew"
 
     SUPP_AX_WriteHeaders ws, headers(0)
-    SUPP_AX_WriteMain ws, rs
+    SUPP_AX_WriteMain ws, rs, currencyCode
 
     'AX requires the ISO country/region code, not the country name.
     ws.Cells(2, 10).value = "GBR"
@@ -367,7 +373,7 @@ Private Function SUPP_AX_SafeFileName(ByVal value As String) As String
 End Function
 
 
-Private Sub SUPP_AX_WriteMain(ByVal ws As Object, ByVal rs As Object)
+Private Sub SUPP_AX_WriteMain(ByVal ws As Object, ByVal rs As Object, ByVal currencyCode As String)
     Dim fields As Variant
 
     fields = Array( _
@@ -378,7 +384,165 @@ Private Sub SUPP_AX_WriteMain(ByVal ws As Object, ByVal rs As Object)
         "VM_RecordType", "VM_InvoiceType", "VM_A_OrganizationNumber")
 
     SUPP_AX_WriteFields ws, rs, fields, 2
+
+    'A_Currency is column 11. Always write a three-letter currency code.
+    ws.Cells(2, 11).value = currencyCode
 End Sub
+
+
+Private Function SUPP_AX_ResolveCurrency(ByVal rawCurrency As Variant) As String
+    Dim rawText As String
+    Dim token As String
+    Dim mappedCode As String
+    Dim userCode As String
+
+    If IsNull(rawCurrency) Or IsEmpty(rawCurrency) Then
+        rawText = vbNullString
+    Else
+        rawText = Trim$(Replace(CStr(rawCurrency), ChrW(160), " "))
+    End If
+
+    token = UCase$(rawText)
+    token = Replace(token, vbTab, " ")
+    Do While InStr(1, token, "  ", vbBinaryCompare) > 0
+        token = Replace(token, "  ", " ")
+    Loop
+
+    mappedCode = SUPP_AX_CurrencyAlias(token)
+
+    If Len(mappedCode) > 0 Then
+        SUPP_AX_ResolveCurrency = mappedCode
+        Exit Function
+    End If
+
+    'An existing three-letter value is already in AX currency-code format.
+    If SUPP_AX_IsThreeLetterCurrencyCode(token) Then
+        SUPP_AX_ResolveCurrency = token
+        Exit Function
+    End If
+
+    'Unknown names and ambiguous symbols must be confirmed by the user.
+    Do
+        userCode = Trim$(InputBox( _
+            "The supplier currency could not be recognised automatically:" & _
+            vbCrLf & vbCrLf & _
+            """" & IIf(Len(rawText) = 0, "(blank)", rawText) & """" & _
+            vbCrLf & vbCrLf & _
+            "Enter the correct three-letter ISO 4217 currency code." & _
+            vbCrLf & "Examples: GBP, USD, EUR." & _
+            vbCrLf & vbCrLf & _
+            "This changes the export value only. The saved supplier data will not be changed.", _
+            "Confirm Supplier Currency"))
+
+        userCode = UCase$(userCode)
+
+        If Len(userCode) = 0 Then
+            MsgBox "No currency code was entered. The supplier export has been cancelled.", _
+                   vbExclamation, "Currency Not Confirmed"
+            Exit Function
+        End If
+
+        If SUPP_AX_IsThreeLetterCurrencyCode(userCode) Then
+            SUPP_AX_ResolveCurrency = userCode
+            Exit Function
+        End If
+
+        MsgBox "Please enter exactly three letters, such as GBP, USD or EUR." & _
+               vbCrLf & "The export cannot continue until the currency is confirmed.", _
+               vbExclamation, "Invalid Currency Code"
+    Loop
+End Function
+
+
+Private Function SUPP_AX_CurrencyAlias(ByVal token As String) As String
+    'A bare $ defaults to USD. Use C$, A$, NZ$, HK$ or S$ for those currencies.
+    Select Case token
+        Case "£", "GBP", "STERLING", "POUND STERLING", "BRITISH POUND", _
+             "BRITISH POUND STERLING", "GREAT BRITISH POUND"
+            SUPP_AX_CurrencyAlias = "GBP"
+
+        Case "$", "US$", "USD", "US DOLLAR", "US DOLLARS", _
+             "UNITED STATES DOLLAR", "UNITED STATES DOLLARS"
+            SUPP_AX_CurrencyAlias = "USD"
+
+        Case "€", "EUR", "EURO", "EUROS", "EUROPEAN EURO"
+            SUPP_AX_CurrencyAlias = "EUR"
+
+        Case "C$", "CA$", "CAD$", "CAD", "CANADIAN DOLLAR", "CANADIAN DOLLARS"
+            SUPP_AX_CurrencyAlias = "CAD"
+
+        Case "A$", "AU$", "AUD$", "AUD", "AUSTRALIAN DOLLAR", "AUSTRALIAN DOLLARS"
+            SUPP_AX_CurrencyAlias = "AUD"
+
+        Case "NZ$", "NZD$", "NZD", "NEW ZEALAND DOLLAR", "NEW ZEALAND DOLLARS"
+            SUPP_AX_CurrencyAlias = "NZD"
+
+        Case "HK$", "HKD$", "HKD", "HONG KONG DOLLAR", "HONG KONG DOLLARS"
+            SUPP_AX_CurrencyAlias = "HKD"
+
+        Case "S$", "SGD$", "SGD", "SINGAPORE DOLLAR", "SINGAPORE DOLLARS"
+            SUPP_AX_CurrencyAlias = "SGD"
+
+        Case "R$", "BRL", "BRAZILIAN REAL"
+            SUPP_AX_CurrencyAlias = "BRL"
+
+        Case "₹", "INR", "INDIAN RUPEE", "INDIAN RUPEES"
+            SUPP_AX_CurrencyAlias = "INR"
+
+        Case "₩", "KRW", "SOUTH KOREAN WON", "KOREAN WON"
+            SUPP_AX_CurrencyAlias = "KRW"
+
+        Case "₽", "RUB", "RUSSIAN RUBLE", "RUSSIAN RUBLES", "RUSSIAN ROUBLE"
+            SUPP_AX_CurrencyAlias = "RUB"
+
+        Case "₺", "TRY", "TURKISH LIRA"
+            SUPP_AX_CurrencyAlias = "TRY"
+
+        Case "₫", "VND", "VIETNAMESE DONG"
+            SUPP_AX_CurrencyAlias = "VND"
+
+        Case "₦", "NGN", "NIGERIAN NAIRA"
+            SUPP_AX_CurrencyAlias = "NGN"
+
+        Case "₱", "PHP", "PHILIPPINE PESO", "PHILIPPINE PESOS"
+            SUPP_AX_CurrencyAlias = "PHP"
+
+        Case "ZŁ", "PLN", "POLISH ZLOTY", "POLISH ZLOTYS"
+            SUPP_AX_CurrencyAlias = "PLN"
+
+        Case "RM", "MYR", "MALAYSIAN RINGGIT"
+            SUPP_AX_CurrencyAlias = "MYR"
+
+        Case "CHF", "SWISS FRANC", "SWISS FRANCS"
+            SUPP_AX_CurrencyAlias = "CHF"
+
+        Case "JPY", "JAPANESE YEN"
+            SUPP_AX_CurrencyAlias = "JPY"
+
+        Case "CNY", "CHINESE YUAN", "RENMINBI"
+            SUPP_AX_CurrencyAlias = "CNY"
+
+        Case Else
+            'Do not guess for ambiguous symbols such as ¥, kr, or an unqualified "dollar".
+            SUPP_AX_CurrencyAlias = vbNullString
+    End Select
+End Function
+
+
+Private Function SUPP_AX_IsThreeLetterCurrencyCode(ByVal value As String) As Boolean
+    Dim i As Long
+    Dim character As String
+
+    value = UCase$(Trim$(value))
+    If Len(value) <> 3 Then Exit Function
+
+    For i = 1 To 3
+        character = Mid$(value, i, 1)
+        If character < "A" Or character > "Z" Then Exit Function
+    Next i
+
+    SUPP_AX_IsThreeLetterCurrencyCode = True
+End Function
 
 
 Private Sub SUPP_AX_WriteAddress(ByVal ws As Object, ByVal rs As Object)

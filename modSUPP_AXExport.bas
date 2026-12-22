@@ -455,77 +455,96 @@ End Function
 
 
 Private Function SUPP_AX_CurrencyAlias(ByVal token As String) As String
+    'Match both short values and descriptive text, e.g. "Pound Sterling (£)".
     'A bare $ defaults to USD. Use C$, A$, NZ$, HK$ or S$ for those currencies.
-    Select Case token
-        Case "£", "GBP", "STERLING", "POUND STERLING", "BRITISH POUND", _
-             "BRITISH POUND STERLING", "GREAT BRITISH POUND"
-            SUPP_AX_CurrencyAlias = "GBP"
 
-        Case "$", "US$", "USD", "US DOLLAR", "US DOLLARS", _
-             "UNITED STATES DOLLAR", "UNITED STATES DOLLARS"
-            SUPP_AX_CurrencyAlias = "USD"
+    If token = "£" Or token = "GBP" Or InStr(1, token, "STERLING", vbTextCompare) > 0 Then
+        SUPP_AX_CurrencyAlias = "GBP"
 
-        Case "€", "EUR", "EURO", "EUROS", "EUROPEAN EURO"
-            SUPP_AX_CurrencyAlias = "EUR"
+    ElseIf token = "C$" Or token = "CA$" Or token = "CAD$" Or _
+           token = "CAD" Or InStr(1, token, "CANADIAN DOLLAR", vbTextCompare) > 0 Then
+        SUPP_AX_CurrencyAlias = "CAD"
 
-        Case "C$", "CA$", "CAD$", "CAD", "CANADIAN DOLLAR", "CANADIAN DOLLARS"
-            SUPP_AX_CurrencyAlias = "CAD"
+    ElseIf token = "A$" Or token = "AU$" Or token = "AUD$" Or _
+           token = "AUD" Or InStr(1, token, "AUSTRALIAN DOLLAR", vbTextCompare) > 0 Then
+        SUPP_AX_CurrencyAlias = "AUD"
 
-        Case "A$", "AU$", "AUD$", "AUD", "AUSTRALIAN DOLLAR", "AUSTRALIAN DOLLARS"
-            SUPP_AX_CurrencyAlias = "AUD"
+    ElseIf token = "NZ$" Or token = "NZD$" Or token = "NZD" Or _
+           InStr(1, token, "NEW ZEALAND DOLLAR", vbTextCompare) > 0 Then
+        SUPP_AX_CurrencyAlias = "NZD"
 
-        Case "NZ$", "NZD$", "NZD", "NEW ZEALAND DOLLAR", "NEW ZEALAND DOLLARS"
-            SUPP_AX_CurrencyAlias = "NZD"
+    ElseIf token = "HK$" Or token = "HKD$" Or token = "HKD" Or _
+           InStr(1, token, "HONG KONG DOLLAR", vbTextCompare) > 0 Then
+        SUPP_AX_CurrencyAlias = "HKD"
 
-        Case "HK$", "HKD$", "HKD", "HONG KONG DOLLAR", "HONG KONG DOLLARS"
-            SUPP_AX_CurrencyAlias = "HKD"
+    ElseIf token = "S$" Or token = "SGD$" Or token = "SGD" Or _
+           InStr(1, token, "SINGAPORE DOLLAR", vbTextCompare) > 0 Then
+        SUPP_AX_CurrencyAlias = "SGD"
 
-        Case "S$", "SGD$", "SGD", "SINGAPORE DOLLAR", "SINGAPORE DOLLARS"
-            SUPP_AX_CurrencyAlias = "SGD"
+    ElseIf token = "R$" Or token = "BRL" Or _
+           InStr(1, token, "BRAZILIAN REAL", vbTextCompare) > 0 Then
+        SUPP_AX_CurrencyAlias = "BRL"
 
-        Case "R$", "BRL", "BRAZILIAN REAL"
-            SUPP_AX_CurrencyAlias = "BRL"
+    ElseIf token = "$" Or token = "US$" Or token = "USD" Or _
+           InStr(1, token, "US DOLLAR", vbTextCompare) > 0 Or _
+           InStr(1, token, "UNITED STATES DOLLAR", vbTextCompare) > 0 Then
+        SUPP_AX_CurrencyAlias = "USD"
 
-        Case "₹", "INR", "INDIAN RUPEE", "INDIAN RUPEES"
-            SUPP_AX_CurrencyAlias = "INR"
+    ElseIf token = "€" Or token = "EUR" Or _
+           InStr(1, token, "EURO", vbTextCompare) > 0 Then
+        SUPP_AX_CurrencyAlias = "EUR"
 
-        Case "₩", "KRW", "SOUTH KOREAN WON", "KOREAN WON"
-            SUPP_AX_CurrencyAlias = "KRW"
+    ElseIf token = "₹" Or token = "INR" Or _
+           InStr(1, token, "INDIAN RUPEE", vbTextCompare) > 0 Then
+        SUPP_AX_CurrencyAlias = "INR"
 
-        Case "₽", "RUB", "RUSSIAN RUBLE", "RUSSIAN RUBLES", "RUSSIAN ROUBLE"
-            SUPP_AX_CurrencyAlias = "RUB"
+    ElseIf token = "₩" Or token = "KRW" Or _
+           InStr(1, token, "KOREAN WON", vbTextCompare) > 0 Then
+        SUPP_AX_CurrencyAlias = "KRW"
 
-        Case "₺", "TRY", "TURKISH LIRA"
-            SUPP_AX_CurrencyAlias = "TRY"
+    ElseIf token = "₽" Or token = "RUB" Or _
+           InStr(1, token, "RUSSIAN RUBLE", vbTextCompare) > 0 Or _
+           InStr(1, token, "RUSSIAN ROUBLE", vbTextCompare) > 0 Then
+        SUPP_AX_CurrencyAlias = "RUB"
 
-        Case "₫", "VND", "VIETNAMESE DONG"
-            SUPP_AX_CurrencyAlias = "VND"
+    ElseIf token = "₺" Or token = "TRY" Or _
+           InStr(1, token, "TURKISH LIRA", vbTextCompare) > 0 Then
+        SUPP_AX_CurrencyAlias = "TRY"
 
-        Case "₦", "NGN", "NIGERIAN NAIRA"
-            SUPP_AX_CurrencyAlias = "NGN"
+    ElseIf token = "₫" Or token = "VND" Or _
+           InStr(1, token, "VIETNAMESE DONG", vbTextCompare) > 0 Then
+        SUPP_AX_CurrencyAlias = "VND"
 
-        Case "₱", "PHP", "PHILIPPINE PESO", "PHILIPPINE PESOS"
-            SUPP_AX_CurrencyAlias = "PHP"
+    ElseIf token = "₦" Or token = "NGN" Or _
+           InStr(1, token, "NIGERIAN NAIRA", vbTextCompare) > 0 Then
+        SUPP_AX_CurrencyAlias = "NGN"
 
-        Case "ZŁ", "PLN", "POLISH ZLOTY", "POLISH ZLOTYS"
-            SUPP_AX_CurrencyAlias = "PLN"
+    ElseIf token = "₱" Or token = "PHP" Or _
+           InStr(1, token, "PHILIPPINE PESO", vbTextCompare) > 0 Then
+        SUPP_AX_CurrencyAlias = "PHP"
 
-        Case "RM", "MYR", "MALAYSIAN RINGGIT"
-            SUPP_AX_CurrencyAlias = "MYR"
+    ElseIf token = "ZŁ" Or token = "PLN" Or _
+           InStr(1, token, "POLISH ZLOTY", vbTextCompare) > 0 Then
+        SUPP_AX_CurrencyAlias = "PLN"
 
-        Case "CHF", "SWISS FRANC", "SWISS FRANCS"
-            SUPP_AX_CurrencyAlias = "CHF"
+    ElseIf token = "RM" Or token = "MYR" Or _
+           InStr(1, token, "MALAYSIAN RINGGIT", vbTextCompare) > 0 Then
+        SUPP_AX_CurrencyAlias = "MYR"
 
-        Case "JPY", "JAPANESE YEN"
-            SUPP_AX_CurrencyAlias = "JPY"
+    ElseIf token = "CHF" Or InStr(1, token, "SWISS FRANC", vbTextCompare) > 0 Then
+        SUPP_AX_CurrencyAlias = "CHF"
 
-        Case "CNY", "CHINESE YUAN", "RENMINBI"
-            SUPP_AX_CurrencyAlias = "CNY"
+    ElseIf token = "JPY" Or InStr(1, token, "JAPANESE YEN", vbTextCompare) > 0 Then
+        SUPP_AX_CurrencyAlias = "JPY"
 
-        Case Else
-            'Do not guess for ambiguous symbols such as ¥, kr, or an unqualified "dollar".
-            SUPP_AX_CurrencyAlias = vbNullString
-    End Select
+    ElseIf token = "CNY" Or InStr(1, token, "CHINESE YUAN", vbTextCompare) > 0 Or _
+           token = "RENMINBI" Then
+        SUPP_AX_CurrencyAlias = "CNY"
+
+    Else
+        'Do not guess for ambiguous symbols such as ¥, kr, or the word "dollar".
+        SUPP_AX_CurrencyAlias = vbNullString
+    End If
 End Function
 
 

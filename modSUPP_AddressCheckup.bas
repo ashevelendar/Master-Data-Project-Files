@@ -95,7 +95,7 @@ Private Sub SUPP_AC_ConfigureForm(ByVal frm As Access.Form)
     frm.RecordSelectors = False
     frm.DividingLines = False
     frm.ScrollBars = 0
-    frm.BorderStyle = 3
+    'Use Access default form border style for compatibility.
     frm.OnLoad = "=SUPP_AC_LoadForm()"
 
     labelWidth = 2300

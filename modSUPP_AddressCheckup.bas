@@ -218,7 +218,6 @@ Private Sub SUPP_AC_ConfigureForm(ByVal frm As Access.Form)
         frm.Width - 1770, y, 1350, "=SUPP_AC_Cancel()"
 
     buildStep = "Setting detail section height"
-    buildStep = "Setting detail section height"
     frm.Section(acDetail).Height = y + SUPP_AC_BUTTON_HEIGHT + 420
     Exit Sub
 

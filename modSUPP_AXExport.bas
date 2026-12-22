@@ -249,7 +249,7 @@ Public Sub SUPP_ExportPreparedSupplier(ByVal archiveID As Long)
     SUPP_AX_WriteMain ws, rs
 
     'AX requires the ISO country/region code, not the country name.
-    ws.Cells(2, 10).Value = "GBR"
+    ws.Cells(2, 10).value = "GBR"
 
     wb.SaveAs vendorExtractPath, 51 'xlOpenXMLWorkbook
     wb.Close False
@@ -280,7 +280,7 @@ Public Sub SUPP_ExportPreparedSupplier(ByVal archiveID As Long)
 
     'AX requires the ISO country/region code, not the country name.
     'VendorAddress column D is E_CountryRegionID.
-    wb.Worksheets("VendorAddress").Cells(2, 4).Value = "GBR"
+    wb.Worksheets("VendorAddress").Cells(2, 4).value = "GBR"
 
     SUPP_AX_WriteContacts wb.Worksheets("VendorContacts"), rs
     SUPP_AX_WriteBank wb.Worksheets("VendorBankAccounts"), rs
@@ -537,6 +537,4 @@ FieldError:
     SUPP_AX_CheckWasRun = False
 
 End Function
-
-
 

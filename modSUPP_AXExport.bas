@@ -294,7 +294,8 @@ Public Sub SUPP_ExportPreparedSupplier(ByVal archiveID As Long)
     'Populate each worksheet using the prepared record's existing mappings.
     SUPP_AX_WriteAddress wb.Worksheets("VendorAddress"), rs
 
-    'VendorAddress country/region now comes from the reviewed prepared address.
+    'AX requires GBR in the address Country/region field.
+    wb.Worksheets("VendorAddress").Cells(2, 4).Value = "GBR"
     SUPP_AX_WriteContacts wb.Worksheets("VendorContacts"), rs
     SUPP_AX_WriteBank wb.Worksheets("VendorBankAccounts"), rs
     SUPP_AX_WritePurchJ wb.Worksheets("PurchJournal"), rs

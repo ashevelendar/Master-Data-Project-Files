@@ -221,6 +221,7 @@ Private Function SUPP_BVF_FormHasControl( _
 
     Dim frm As Access.Form
     Dim ctl As Access.Control
+    Dim openedByHelper As Boolean
 
     If Not SUPP_BVF_FormExists(formName) Then Exit Function
 
@@ -228,6 +229,7 @@ Private Function SUPP_BVF_FormHasControl( _
         Set frm = Forms(formName)
     Else
         DoCmd.OpenForm formName, acDesign, , , , acHidden
+        openedByHelper = True
         Set frm = Forms(formName)
     End If
 
@@ -236,15 +238,11 @@ Private Function SUPP_BVF_FormHasControl( _
 
 CleanExit:
     On Error Resume Next
-    If Not frm Is Nothing Then
-        If Not CurrentProject.AllForms(formName).IsLoaded Then
-            DoCmd.Close acForm, formName, acSaveNo
-        ElseIf frm.CurrentView = 0 Then
-            DoCmd.Close acForm, formName, acSaveNo
-        End If
-    End If
     Set ctl = Nothing
     Set frm = Nothing
+    If openedByHelper Then
+        DoCmd.Close acForm, formName, acSaveNo
+    End If
     Exit Function
 
 NoControl:
@@ -677,7 +675,9 @@ Private Function SUPP_BVF_AddManualInputBox( _
     ctl.Enabled = True
     ctl.TabStop = True
     ctl.Properties("EnterKeyBehavior").Value = False
-    ctl.Properties("MaxLength").Value = maxLength
+    'Length is validated when the user saves the values.
+    'Do not set MaxLength here, as Access may not expose it on a
+    'dynamically created textbox until the form is saved and reopened.
     ctl.BackStyle = 1
     ctl.BackColor = RGB(255, 255, 255)
     ctl.ForeColor = RGB(35, 48, 62)

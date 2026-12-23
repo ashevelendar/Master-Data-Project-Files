@@ -577,13 +577,7 @@ Public Sub SUPP_DiagnoseExternalSupplierForm()
     Dim db As DAO.Database
     Dim rs As DAO.Recordset
     Dim sql As String
-    Dim fileName As String
-    Dim fileType As String
-    Dim filePath As String
-    Dim fileURL As String
     Dim rowCount As Long
-    Dim tdf As DAO.TableDef
-    Dim fld As DAO.Field
 
     requestRef = Trim$(InputBox( _
         "Enter the supplier request reference:", _
@@ -592,7 +586,10 @@ Public Sub SUPP_DiagnoseExternalSupplierForm()
 
     If Len(requestRef) = 0 Then Exit Sub
 
-    sql = "SELECT * FROM [RequestFolders] " & _
+    sql = "SELECT [ID], [Name], [Title], [Description], " & _
+          "[Content Type], [File Size], [File Type], " & _
+          "[URL Path], [Path], [Item Type], [Encoded Absolute URL] " & _
+          "FROM [RequestFolders] " & _
           "WHERE [Path] LIKE '*" & _
           Replace(requestRef, "'", "''") & "*'"
 
@@ -603,48 +600,30 @@ Public Sub SUPP_DiagnoseExternalSupplierForm()
     Debug.Print String(90, "=")
 
     Set db = CurrentDb
-
-    'List the linked table's actual column names. SharePoint document
-    'libraries often expose the filename through a different field.
-    Set tdf = db.TableDefs("RequestFolders")
-    Debug.Print "REQUESTFOLDERS FIELD NAMES:"
-    For Each fld In tdf.Fields
-        Debug.Print "  [" & fld.Name & "]"
-    Next fld
-    Debug.Print String(90, "-")
-
     Set rs = db.OpenRecordset(sql, dbOpenSnapshot)
 
     Do While Not rs.EOF
 
         rowCount = rowCount + 1
 
-        fileName = Nz(rs.Fields("Name").Value, vbNullString)
-        fileType = Nz(rs.Fields("File Type").Value, vbNullString)
-        filePath = Nz(rs.Fields("Path").Value, vbNullString)
-        fileURL = Nz(rs.Fields("Encoded Absolute URL").Value, vbNullString)
-
         Debug.Print "ROW " & rowCount
-        Debug.Print "  ALL FIELD VALUES:"
-        For Each fld In rs.Fields
-            Debug.Print "    [" & fld.Name & "] = [" & Nz(fld.Value, vbNullString) & "]"
-        Next fld
-        Debug.Print "  Name contains External Supplier Form: " & _
-                    CStr(InStr(1, fileName, "External Supplier Form", vbTextCompare) > 0)
-        Debug.Print "  Name ends .xlsx: " & _
-                    CStr(LCase$(Right$(Trim$(fileName), 5)) = ".xlsx")
-        Debug.Print "  File Type equals xlsx: " & _
-                    CStr(LCase$(Trim$(fileType)) = "xlsx")
+        Debug.Print "  ID: [" & Nz(rs.Fields("ID").Value, "") & "]"
+        Debug.Print "  Name: [" & Nz(rs.Fields("Name").Value, "") & "]"
+        Debug.Print "  Title: [" & Nz(rs.Fields("Title").Value, "") & "]"
+        Debug.Print "  Description: [" & Nz(rs.Fields("Description").Value, "") & "]"
+        Debug.Print "  Content Type: [" & Nz(rs.Fields("Content Type").Value, "") & "]"
+        Debug.Print "  File Size: [" & Nz(rs.Fields("File Size").Value, "") & "]"
+        Debug.Print "  File Type: [" & Nz(rs.Fields("File Type").Value, "") & "]"
+        Debug.Print "  URL Path: [" & Nz(rs.Fields("URL Path").Value, "") & "]"
+        Debug.Print "  Path: [" & Nz(rs.Fields("Path").Value, "") & "]"
+        Debug.Print "  Item Type: [" & Nz(rs.Fields("Item Type").Value, "") & "]"
+        Debug.Print "  Encoded Absolute URL: [" & Nz(rs.Fields("Encoded Absolute URL").Value, "") & "]"
         Debug.Print String(90, "-")
 
         rs.MoveNext
     Loop
 
     Debug.Print "TOTAL ROWS MATCHING REQUEST PATH: " & rowCount
-
-    If rowCount = 0 Then
-        Debug.Print "No rows matched the Path filter. Check the linked RequestFolders Path values."
-    End If
 
 CleanExit:
     On Error Resume Next

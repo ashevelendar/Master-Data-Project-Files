@@ -627,6 +627,7 @@ Public Function SUPP_AXD_ShowDuplicateResults(ByVal archiveID As Long) As Boolea
     Dim existingVAT As String
     Dim legalEntity As String
     Dim matchReasons As String
+    Dim hasNon99Match As Boolean
     Dim y As Long
     Dim rowNo As Long
     Dim frm As Access.Form
@@ -667,6 +668,11 @@ Public Function SUPP_AXD_ShowDuplicateResults(ByVal archiveID As Long) As Boolea
     generatedFormName = frm.Name
     frm.Caption = "AX Duplicate Results"
     frm.Width = 11200
+    frm.PopUp = True
+    frm.Modal = True
+    frm.AutoCenter = True
+    frm.AutoResize = True
+    frm.BorderStyle = 3
     frm.Section(acDetail).Height = 900
     frm.NavigationButtons = False
     frm.RecordSelectors = False
@@ -705,6 +711,18 @@ Public Function SUPP_AXD_ShowDuplicateResults(ByVal archiveID As Long) As Boolea
         "SELECT [ACCOUNTNUM], [ORGANIZATIONNUMBER], [VATNUM], [DATAAREAID] " & _
         "FROM [dbo_VENDTABLE];", dbOpenSnapshot)
 
+    'If the match exists outside legal entity 99, suppress the default 99 copy.
+    Do While Not rsAX.EOF
+        existingAXCode = Trim$(Nz(rsAX.Fields("ACCOUNTNUM").Value, vbNullString))
+        existingOrgNumber = SUPP_NormaliseCompanyNumber(Nz(rsAX.Fields("ORGANIZATIONNUMBER").Value, vbNullString))
+        existingVAT = SUPP_NormaliseVATForDuplicate(Nz(rsAX.Fields("VATNUM").Value, vbNullString))
+        legalEntity = Trim$(Nz(rsAX.Fields("DATAAREAID").Value, vbNullString))
+        matchReasons = SUPP_AXD_GetMatchReasons(proposedAXCode, proposedOrgNumber, proposedVAT, existingAXCode, existingOrgNumber, existingVAT)
+        If Len(matchReasons) > 0 And StrComp(legalEntity, "99", vbTextCompare) <> 0 Then hasNon99Match = True
+        rsAX.MoveNext
+    Loop
+    rsAX.MoveFirst
+
     Do While Not rsAX.EOF
 
         existingAXCode = Trim$(Nz(rsAX.Fields("ACCOUNTNUM").Value, vbNullString))
@@ -714,29 +732,20 @@ Public Function SUPP_AXD_ShowDuplicateResults(ByVal archiveID As Long) As Boolea
             Nz(rsAX.Fields("VATNUM").Value, vbNullString))
         legalEntity = Trim$(Nz(rsAX.Fields("DATAAREAID").Value, vbNullString))
 
-        matchReasons = vbNullString
-        If Len(proposedAXCode) > 0 And _
-           StrComp(existingAXCode, proposedAXCode, vbTextCompare) = 0 Then
-            matchReasons = matchReasons & "AX supplier code, "
-        End If
-        If Len(proposedOrgNumber) > 0 And Len(existingOrgNumber) > 0 And _
-           StrComp(existingOrgNumber, proposedOrgNumber, vbTextCompare) = 0 Then
-            matchReasons = matchReasons & "company registration number, "
-        End If
-        If Len(proposedVAT) > 0 And Len(existingVAT) > 0 And _
-           StrComp(existingVAT, proposedVAT, vbTextCompare) = 0 Then
-            matchReasons = matchReasons & "VAT number, "
-        End If
+        matchReasons = SUPP_AXD_GetMatchReasons(proposedAXCode, proposedOrgNumber, proposedVAT, existingAXCode, existingOrgNumber, existingVAT)
 
-        If Len(matchReasons) > 0 Then
+        If Len(matchReasons) > 0 And _
+           Not (hasNon99Match And StrComp(legalEntity, "99", vbTextCompare) = 0) Then
             rowNo = rowNo + 1
 
             Set ctl = CreateControl(frm.Name, acLabel, acDetail, , _
                 "AX CODE", 360, y, 1200, 300)
             ctl.FontBold = True
             Set ctl = CreateControl(frm.Name, acTextBox, acDetail, , _
-                existingAXCode, 1600, y - 60, 2500, 390)
+                vbNullString, 1600, y - 60, 2500, 390)
             ctl.Name = "txtAXCode" & rowNo
+            ctl.ControlSource = vbNullString
+            ctl.DefaultValue = """" & Replace(existingAXCode, """", """""") & """"
             ctl.Locked = True
             ctl.BackColor = RGB(245, 247, 250)
             ctl.FontBold = True
@@ -840,6 +849,34 @@ Private Function SUPP_AXD_FormExists(ByVal formName As String) As Boolean
 End Function
 
 
+
+Private Function SUPP_AXD_GetMatchReasons( _
+    ByVal proposedAXCode As String, _
+    ByVal proposedOrgNumber As String, _
+    ByVal proposedVAT As String, _
+    ByVal existingAXCode As String, _
+    ByVal existingOrgNumber As String, _
+    ByVal existingVAT As String) As String
+
+    Dim reasons As String
+
+    If Len(proposedAXCode) > 0 And StrComp(existingAXCode, proposedAXCode, vbTextCompare) = 0 Then
+        reasons = reasons & "AX supplier code, "
+    End If
+    If Len(proposedOrgNumber) > 0 And Len(existingOrgNumber) > 0 And _
+       StrComp(existingOrgNumber, proposedOrgNumber, vbTextCompare) = 0 Then
+        reasons = reasons & "company registration number, "
+    End If
+    If Len(proposedVAT) > 0 And Len(existingVAT) > 0 And _
+       StrComp(existingVAT, proposedVAT, vbTextCompare) = 0 Then
+        reasons = reasons & "VAT number, "
+    End If
+
+    If Len(reasons) >= 2 Then reasons = Left$(reasons, Len(reasons) - 2)
+    SUPP_AXD_GetMatchReasons = reasons
+
+End Function
+
 Public Function SUPP_AXD_CopyCode(ByVal axCode As String) As Boolean
 
     On Error GoTo CopyError
@@ -912,6 +949,7 @@ Public Function SUPP_CheckAXSupplierDuplicates(ByVal archiveID As Long) As Strin
     Dim vatMatch As Boolean
     Dim foundDuplicate As Boolean
     Dim matchCount As Long
+    Dim hasNon99Match As Boolean
     Dim resultText As String
 
     Set db = CurrentDb
@@ -948,6 +986,20 @@ Public Function SUPP_CheckAXSupplierDuplicates(ByVal archiveID As Long) As Strin
           "FROM [dbo_VENDTABLE];"
     Set rsAX = db.OpenRecordset(sql, dbOpenSnapshot)
 
+    'First identify whether any matching record exists outside default entity 99.
+    Do While Not rsAX.EOF
+        existingAXCode = Trim$(Nz(rsAX.fields("ACCOUNTNUM").value, vbNullString))
+        existingOrgNumber = SUPP_NormaliseCompanyNumber(Nz(rsAX.fields("ORGANIZATIONNUMBER").value, vbNullString))
+        existingVAT = SUPP_NormaliseVATForDuplicate(Nz(rsAX.fields("VATNUM").value, vbNullString))
+        legalEntity = Trim$(Nz(rsAX.fields("DATAAREAID").value, vbNullString))
+        accountMatch = (Len(proposedAXCode) > 0 And StrComp(existingAXCode, proposedAXCode, vbTextCompare) = 0)
+        orgMatch = (Len(proposedOrgNumber) > 0 And Len(existingOrgNumber) > 0 And StrComp(existingOrgNumber, proposedOrgNumber, vbTextCompare) = 0)
+        vatMatch = (Len(proposedVAT) > 0 And Len(existingVAT) > 0 And StrComp(existingVAT, proposedVAT, vbTextCompare) = 0)
+        If (accountMatch Or orgMatch Or vatMatch) And StrComp(legalEntity, "99", vbTextCompare) <> 0 Then hasNon99Match = True
+        rsAX.MoveNext
+    Loop
+    rsAX.MoveFirst
+
     Do While Not rsAX.EOF
         existingAXCode = Trim$(Nz(rsAX.fields("ACCOUNTNUM").value, vbNullString))
         existingOrgNumber = SUPP_NormaliseCompanyNumber( _
@@ -964,7 +1016,8 @@ Public Function SUPP_CheckAXSupplierDuplicates(ByVal archiveID As Long) As Strin
         vatMatch = (Len(proposedVAT) > 0 And Len(existingVAT) > 0 And _
                     StrComp(existingVAT, proposedVAT, vbTextCompare) = 0)
 
-        If accountMatch Or orgMatch Or vatMatch Then
+        If (accountMatch Or orgMatch Or vatMatch) And _
+           Not (hasNon99Match And StrComp(legalEntity, "99", vbTextCompare) = 0) Then
             foundDuplicate = True
             matchCount = matchCount + 1
             matchReasons = vbNullString

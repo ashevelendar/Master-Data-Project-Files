@@ -632,6 +632,7 @@ Public Function SUPP_AXD_ShowDuplicateResults(ByVal archiveID As Long) As Boolea
     Dim frm As Access.Form
     Dim ctl As Access.Control
     Dim sql As String
+    Dim generatedFormName As String
 
     Set db = CurrentDb
 
@@ -663,6 +664,7 @@ Public Function SUPP_AXD_ShowDuplicateResults(ByVal archiveID As Long) As Boolea
     End If
 
     Set frm = CreateForm
+    generatedFormName = frm.Name
     frm.Caption = "AX Duplicate Results"
     frm.Width = 11200
     frm.Section(acDetail).Height = 900
@@ -688,6 +690,11 @@ Public Function SUPP_AXD_ShowDuplicateResults(ByVal archiveID As Long) As Boolea
         360, 1160, 10000, 500)
     ctl.FontName = "Calibri"
     ctl.FontSize = 9
+
+    Set ctl = CreateControl(frm.Name, acTextBox, acDetail, , _
+        vbNullString, 360, 100, 100, 100)
+    ctl.Name = "txtAXClipboard"
+    ctl.Visible = False
 
     y = 1840
 
@@ -778,9 +785,9 @@ Public Function SUPP_AXD_ShowDuplicateResults(ByVal archiveID As Long) As Boolea
     ctl.OnClick = "=SUPP_AXD_CloseResults()"
 
     frm.Section(acDetail).Height = y + 900
-    DoCmd.Save acForm, frm.Name
-    DoCmd.Close acForm, frm.Name, acSaveYes
-    DoCmd.Rename SUPP_AXD_FORM, acForm, "Form1"
+    DoCmd.Save acForm, generatedFormName
+    DoCmd.Close acForm, generatedFormName, acSaveYes
+    DoCmd.Rename SUPP_AXD_FORM, acForm, generatedFormName
     DoCmd.OpenForm SUPP_AXD_FORM, acNormal
 
     SUPP_AXD_ShowDuplicateResults = (rowNo > 0)

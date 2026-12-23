@@ -661,7 +661,9 @@ Public Function SUPP_CheckAXSupplierDuplicates(ByVal archiveID As Long) As Strin
     End If
 
     'No DATAAREAID filter: check every legal entity.
-    sql = "SELECT [ACCOUNTNUM], [ORGANIZATIONNUMBER], [VATNUM], [NAME], [DATAAREAID] " & _
+    'NAME is not a physical field in the linked dbo_VENDTABLE table.
+    'Use the AX account number as the supplier identifier in duplicate details.
+    sql = "SELECT [ACCOUNTNUM], [ORGANIZATIONNUMBER], [VATNUM], [DATAAREAID] " & _
           "FROM [dbo_VENDTABLE];"
     Set rsAX = db.OpenRecordset(sql, dbOpenSnapshot)
 
@@ -671,7 +673,7 @@ Public Function SUPP_CheckAXSupplierDuplicates(ByVal archiveID As Long) As Strin
             Nz(rsAX.fields("ORGANIZATIONNUMBER").value, vbNullString))
         existingVAT = SUPP_NormaliseVATForDuplicate( _
             Nz(rsAX.fields("VATNUM").value, vbNullString))
-        existingName = Trim$(Nz(rsAX.fields("NAME").value, vbNullString))
+        existingName = existingAXCode
         legalEntity = Trim$(Nz(rsAX.fields("DATAAREAID").value, vbNullString))
 
         accountMatch = (Len(proposedAXCode) > 0 And _

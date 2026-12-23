@@ -592,8 +592,7 @@ Public Sub SUPP_DiagnoseExternalSupplierForm()
 
     If Len(requestRef) = 0 Then Exit Sub
 
-    sql = "SELECT [Name], [File Type], [Path], [Encoded Absolute URL] " & _
-          "FROM [RequestFolders] " & _
+    sql = "SELECT * FROM [RequestFolders] " & _
           "WHERE [Path] LIKE '*" & _
           Replace(requestRef, "'", "''") & "*'"
 
@@ -626,10 +625,10 @@ Public Sub SUPP_DiagnoseExternalSupplierForm()
         fileURL = Nz(rs.Fields("Encoded Absolute URL").Value, vbNullString)
 
         Debug.Print "ROW " & rowCount
-        Debug.Print "  Name: [" & fileName & "]"
-        Debug.Print "  File Type: [" & fileType & "]"
-        Debug.Print "  Path: [" & filePath & "]"
-        Debug.Print "  URL present: " & CStr(Len(fileURL) > 0)
+        Debug.Print "  ALL FIELD VALUES:"
+        For Each fld In rs.Fields
+            Debug.Print "    [" & fld.Name & "] = [" & Nz(fld.Value, vbNullString) & "]"
+        Next fld
         Debug.Print "  Name contains External Supplier Form: " & _
                     CStr(InStr(1, fileName, "External Supplier Form", vbTextCompare) > 0)
         Debug.Print "  Name ends .xlsx: " & _

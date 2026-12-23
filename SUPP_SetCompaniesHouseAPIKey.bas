@@ -2,6 +2,7 @@ Attribute VB_Name = "SUPP_SetCompaniesHouseAPIKey"
 
 Option Compare Database
 Option Explicit
+Private Const SUPP_AXD_FORM As String = "frmSUPP_AXDuplicateResults"
 
 '============================================================
 ' SUPPLIER MASTER DATA - COMPANIES HOUSE INTEGRATION
@@ -609,7 +610,6 @@ End Function
 ' Supplier heading is taken from the current supplier request.
 '============================================================
 
-Private Const SUPP_AXD_FORM As String = "frmSUPP_AXDuplicateResults"
 
 Public Function SUPP_AXD_ShowDuplicateResults(ByVal archiveID As Long) As Boolean
 

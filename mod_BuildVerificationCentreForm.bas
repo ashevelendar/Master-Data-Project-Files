@@ -372,9 +372,15 @@ Public Function SUPP_OpenVerificationCentre() As Boolean
     Dim duplicateDetails As String
 
     SUPP_VC_EnsureAuditFields
+    'Select the latest archived request that still exists in the live SharePoint
+    'list. Explicitly exclude the known developer/test placeholder request.
     Set rs = CurrentDb.OpenRecordset( _
-        "SELECT TOP 1 [ID] FROM [" & SUPP_VC_ARCHIVE_TABLE & "] " & _
-        "ORDER BY [SUPP_ImportedDate] DESC, [ID] DESC;", dbOpenSnapshot)
+        "SELECT TOP 1 A.[ID] " & _
+        "FROM [" & SUPP_VC_ARCHIVE_TABLE & "] AS A " & _
+        "INNER JOIN [App Main] AS S ON A.[ID] = S.[ID] " & _
+        "WHERE Nz(S.[Title], '') Not Like '*DEVELOPER TEST*' " & _
+        "AND Nz(S.[Title], '') Not Like '*PLS IGNORE*' " & _
+        "ORDER BY A.[SUPP_ImportedDate] DESC, A.[ID] DESC;", dbOpenSnapshot)
 
     If rs.EOF Then
         MsgBox "There are no imported supplier requests to verify.", _

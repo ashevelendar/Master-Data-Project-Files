@@ -685,7 +685,7 @@ Public Function SUPP_GetRequestFolderURL(ByVal requestRef As String) As String
     sql = "SELECT TOP 1 [Encoded Absolute URL] " & _
           "FROM [RequestFolders] " & _
           "WHERE [Path] LIKE '*" & _
-          Replace(requestRef, "'", "''") & "*' " & _
+          Replace(requestRef, "'", "''") & "' " & _
           "AND [Encoded Absolute URL] IS NOT NULL " & _
           "AND [Encoded Absolute URL] <> ''"
 

@@ -101,8 +101,8 @@ Public Sub SUPP_RunBankVerification( _
     End If
 
     '3. Bank Details PDF values.
-    'Keep the PDF URL even when extraction is incomplete,
-    'so the form can still link to the original document.
+    'The PDF scan stays restricted to recognisable bank-document names.
+    'Manual entry is available in the verification form for invoice PDFs.
     pdfOK = SUPP_ExtractPDFBankDetails( _
         requestRef, pdfSortCode, pdfAccountNumber, _
         pdfURL, pdfName, pdfDetails)

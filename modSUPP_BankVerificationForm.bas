@@ -131,12 +131,12 @@ Public Sub SUPP_BuildBankVerificationForm()
         360, 3900, 6500, 330, 9, True, RGB(90, 103, 116))
 
 Set ctl = SUPP_BVF_AddLabel(tempName, _
-    "lblBVPDFLink", "OPEN ORIGINAL BANK DETAILS PDF", _
+    "lblBVPDFLink", "OPEN REQUEST FOLDER", _
     7250, 3900, 2200, 420, 9, True, RGB(5, 99, 193))
 
 ctl.TextAlign = 2
 ctl.FontUnderline = True
-ctl.ControlTipText = "Open the original bank details PDF in SharePoint."
+ctl.ControlTipText = "Open this supplier request folder in SharePoint."
 
     'Manual bank values for invoices or other supporting PDFs.
     Set ctl = SUPP_BVF_AddLabel(tempName, _

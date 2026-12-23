@@ -637,13 +637,18 @@ Public Function SUPP_AXD_ShowDuplicateResults(ByVal archiveID As Long) As Boolea
 
     Set db = CurrentDb
 
+    'Read the current request directly from the linked SharePoint list.
+    'The archive ID is the original SharePoint item ID copied during import.
     Set rsArchive = db.OpenRecordset( _
-        "SELECT [SupplierKnownAsName], [AXSupplierName], [CompanyName], " & _
+        "SELECT [ID], [Title], [SupplierKnownAsName], [AXSupplierName], [CompanyName], " & _
         "[AXSupplierCode], [CompanyRegistrationNo], [NewVATNo], [CurrentVATNo] " & _
-        "FROM [SUPP_tblSupplierArchive] WHERE [ID]=" & archiveID & ";", _
+        "FROM [App Main] WHERE [ID]=" & archiveID & ";", _
         dbOpenSnapshot)
 
-    If rsArchive.EOF Then GoTo CleanExit
+    If rsArchive.EOF Then
+        Err.Raise vbObjectError + 2120, "SUPP_AXD_ShowDuplicateResults", _
+                  "The original SharePoint supplier request (ID " & archiveID & ") could not be found."
+    End If
 
     supplierName = SUPP_AXD_FirstValue(rsArchive, _
         Array("SupplierKnownAsName", "AXSupplierName", "CompanyName"))
@@ -955,13 +960,17 @@ Public Function SUPP_CheckAXSupplierDuplicates(ByVal archiveID As Long) As Strin
     Set db = CurrentDb
     SUPP_EnsureCompaniesHouseArchiveFields
 
-    sql = "SELECT [AXSupplierCode], [CompanyRegistrationNo], [NewVATNo], [CurrentVATNo] " & _
-          "FROM [SUPP_tblSupplierArchive] WHERE [ID] = " & CStr(archiveID) & ";"
+    'Use the live SharePoint request values, not a potentially stale archive copy.
+    'archiveID is the SharePoint item ID retained by the import process.
+    sql = "SELECT [ID], [Title], [AXSupplierCode], [CompanyRegistrationNo], " & _
+          "[NewVATNo], [CurrentVATNo] FROM [App Main] " & _
+          "WHERE [ID] = " & CStr(archiveID) & ";"
     Set rsArchive = db.OpenRecordset(sql, dbOpenSnapshot)
 
     If rsArchive.EOF Then
         Err.Raise vbObjectError + 2100, "SUPP_CheckAXSupplierDuplicates", _
-                  "The supplier archive record could not be found."
+                  "The original SharePoint supplier request (ID " & archiveID & ") could not be found. " & _
+                  "The AX duplicate check has been stopped."
     End If
 
     proposedAXCode = Trim$(Nz(rsArchive.fields("AXSupplierCode").value, vbNullString))

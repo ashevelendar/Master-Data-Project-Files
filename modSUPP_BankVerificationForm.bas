@@ -173,11 +173,6 @@ ctl.ControlTipText = "Open this supplier request folder in SharePoint."
     Call SUPP_BVF_AddValueBox(tempName, "txtBVOverallResult", _
         360, 6130, 9090, 500)
 
-    'This note is hidden in normal use and only shown by demo tests.
-    Set ctl = SUPP_BVF_AddLabel(tempName, _
-        "lblBVDemoWarning", "DEMO DATA ONLY - NOT A REAL VALIDATION", _
-        360, 6710, 9090, 300, 9, True, RGB(166, 28, 28))
-    ctl.Visible = False
 
     'Save the temporary form, close it, and rename it.
     DoCmd.Save acForm, tempName

@@ -662,6 +662,68 @@ ErrorHandler:
 End Sub
 
 
+'Return the SharePoint folder URL for a supplier request.
+'The RequestFolders linked table exposes the file URL, so the final
+'filename segment is removed to obtain the parent request folder.
+Public Function SUPP_GetRequestFolderURL(ByVal requestRef As String) As String
+
+    On Error GoTo ErrorHandler
+
+    Dim db As DAO.Database
+    Dim rs As DAO.Recordset
+    Dim sql As String
+    Dim fileURL As String
+    Dim folderURL As String
+    Dim lastSlash As Long
+    Dim queryPosition As Long
+
+    requestRef = Trim$(requestRef)
+    If Len(requestRef) = 0 Then Exit Function
+
+    Set db = CurrentDb
+
+    sql = "SELECT TOP 1 [Encoded Absolute URL] " & _
+          "FROM [RequestFolders] " & _
+          "WHERE [Path] LIKE '*" & _
+          Replace(requestRef, "'", "''") & "*' " & _
+          "AND [Encoded Absolute URL] IS NOT NULL " & _
+          "AND [Encoded Absolute URL] <> ''"
+
+    Set rs = db.OpenRecordset(sql, dbOpenSnapshot)
+
+    If rs.EOF Then GoTo CleanExit
+
+    fileURL = Trim$(CStr(Nz(rs.Fields("Encoded Absolute URL").Value, vbNullString)))
+
+    queryPosition = InStr(1, fileURL, "?", vbBinaryCompare)
+    If queryPosition > 0 Then
+        fileURL = Left$(fileURL, queryPosition - 1)
+    End If
+
+    lastSlash = InStrRev(fileURL, "/")
+
+    If lastSlash > 0 Then
+        folderURL = Left$(fileURL, lastSlash - 1)
+    End If
+
+    SUPP_GetRequestFolderURL = folderURL
+
+CleanExit:
+    On Error Resume Next
+    If Not rs Is Nothing Then rs.Close
+    Set rs = Nothing
+    Set db = Nothing
+    Exit Function
+
+ErrorHandler:
+    Debug.Print "Request folder URL lookup error " & Err.Number & _
+                ": " & Err.Description
+    SUPP_GetRequestFolderURL = vbNullString
+    Resume CleanExit
+
+End Function
+
+
 '============================================================
 ' PRODUCTION FUNCTION: EXTRACT BANK DETAILS FROM SUPPLIER XLSX
 '============================================================

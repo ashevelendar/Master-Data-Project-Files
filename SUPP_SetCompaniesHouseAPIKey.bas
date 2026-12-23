@@ -605,17 +605,11 @@ End Function
 '============================================================
 ' AX DUPLICATE CHECK
 '
-' Searches the complete linked dbo_VENDTABLE across ALL
-' legal entities. There is deliberately no DATAAREAID filter.
-'
-' Checks:
-'   ACCOUNTNUM          against the assigned AX supplier code
-'   ORGANIZATIONNUMBER  against the Companies House number
-'
-' Results are written to SUPP_tblSupplierArchive.
+' Searches dbo_VENDTABLE across ALL legal entities.
+' Checks AX supplier code, company registration number and VAT number.
+' Any match blocks the Verification Centre launch.
 '============================================================
 Public Function SUPP_CheckAXSupplierDuplicates(ByVal archiveID As Long) As String
-
     On Error GoTo ErrorHandler
 
     Dim db As DAO.Database
@@ -624,24 +618,26 @@ Public Function SUPP_CheckAXSupplierDuplicates(ByVal archiveID As Long) As Strin
     Dim sql As String
     Dim proposedAXCode As String
     Dim proposedOrgNumber As String
+    Dim proposedVAT As String
     Dim existingAXCode As String
     Dim existingOrgNumber As String
+    Dim existingVAT As String
+    Dim existingName As String
     Dim legalEntity As String
     Dim details As String
+    Dim matchReasons As String
     Dim accountMatch As Boolean
     Dim orgMatch As Boolean
+    Dim vatMatch As Boolean
     Dim foundDuplicate As Boolean
     Dim matchCount As Long
     Dim resultText As String
 
     Set db = CurrentDb
-
-    'Ensure the audit fields exist before attempting the check.
     SUPP_EnsureCompaniesHouseArchiveFields
 
-    sql = "SELECT [AXSupplierCode], [CompanyRegistrationNo] " & _
+    sql = "SELECT [AXSupplierCode], [CompanyRegistrationNo], [NewVATNo], [CurrentVATNo] " & _
           "FROM [SUPP_tblSupplierArchive] WHERE [ID] = " & CStr(archiveID) & ";"
-
     Set rsArchive = db.OpenRecordset(sql, dbOpenSnapshot)
 
     If rsArchive.EOF Then
@@ -652,55 +648,55 @@ Public Function SUPP_CheckAXSupplierDuplicates(ByVal archiveID As Long) As Strin
     proposedAXCode = Trim$(Nz(rsArchive.fields("AXSupplierCode").value, vbNullString))
     proposedOrgNumber = SUPP_NormaliseCompanyNumber( _
         Nz(rsArchive.fields("CompanyRegistrationNo").value, vbNullString))
+    proposedVAT = SUPP_NormaliseVATForDuplicate( _
+        SUPP_NewOrCurrent(rsArchive, "NewVATNo", "CurrentVATNo"))
 
     rsArchive.Close
     Set rsArchive = Nothing
 
-    If Len(proposedAXCode) = 0 And Len(proposedOrgNumber) = 0 Then
+    If Len(proposedAXCode) = 0 And Len(proposedOrgNumber) = 0 And Len(proposedVAT) = 0 Then
         resultText = "NOT CHECKED"
-        details = "No AX supplier code or company registration number was available."
+        details = "No AX supplier code, company registration number or VAT number was available."
         GoTo SaveResult
     End If
 
-    'Read all legal entities. Do not add a DATAAREAID condition here.
-    sql = "SELECT [ACCOUNTNUM], [ORGANIZATIONNUMBER], [DATAAREAID] " & _
+    'No DATAAREAID filter: check every legal entity.
+    sql = "SELECT [ACCOUNTNUM], [ORGANIZATIONNUMBER], [VATNUM], [NAME], [DATAAREAID] " & _
           "FROM [dbo_VENDTABLE];"
-
     Set rsAX = db.OpenRecordset(sql, dbOpenSnapshot)
 
     Do While Not rsAX.EOF
-
         existingAXCode = Trim$(Nz(rsAX.fields("ACCOUNTNUM").value, vbNullString))
         existingOrgNumber = SUPP_NormaliseCompanyNumber( _
             Nz(rsAX.fields("ORGANIZATIONNUMBER").value, vbNullString))
+        existingVAT = SUPP_NormaliseVATForDuplicate( _
+            Nz(rsAX.fields("VATNUM").value, vbNullString))
+        existingName = Trim$(Nz(rsAX.fields("NAME").value, vbNullString))
         legalEntity = Trim$(Nz(rsAX.fields("DATAAREAID").value, vbNullString))
 
         accountMatch = (Len(proposedAXCode) > 0 And _
                         StrComp(existingAXCode, proposedAXCode, vbTextCompare) = 0)
-
-        orgMatch = (Len(proposedOrgNumber) > 0 And _
-                    Len(existingOrgNumber) > 0 And _
+        orgMatch = (Len(proposedOrgNumber) > 0 And Len(existingOrgNumber) > 0 And _
                     StrComp(existingOrgNumber, proposedOrgNumber, vbTextCompare) = 0)
+        vatMatch = (Len(proposedVAT) > 0 And Len(existingVAT) > 0 And _
+                    StrComp(existingVAT, proposedVAT, vbTextCompare) = 0)
 
-        If accountMatch Or orgMatch Then
-
+        If accountMatch Or orgMatch Or vatMatch Then
             foundDuplicate = True
             matchCount = matchCount + 1
+            matchReasons = vbNullString
+            If accountMatch Then matchReasons = matchReasons & "AX supplier code; "
+            If orgMatch Then matchReasons = matchReasons & "company registration number; "
+            If vatMatch Then matchReasons = matchReasons & "VAT number; "
+            If Len(matchReasons) >= 2 Then matchReasons = Left$(matchReasons, Len(matchReasons) - 2)
 
             If Len(details) > 0 Then details = details & vbCrLf
-
-            details = details & "DATAAREAID " & legalEntity & _
-                      " | ACCOUNTNUM " & existingAXCode & _
-                      " | ORGANIZATIONNUMBER " & Nz(rsAX.fields("ORGANIZATIONNUMBER").value, vbNullString)
-
-            If accountMatch And orgMatch Then
-                details = details & " | AX code and organisation number match"
-            ElseIf accountMatch Then
-                details = details & " | AX supplier code match"
-            Else
-                details = details & " | Organisation number match"
-            End If
-
+            details = details & "Supplier: " & existingName & _
+                      " | AX code: " & existingAXCode & _
+                      " | DATAAREAID: " & legalEntity & _
+                      " | Matched on: " & matchReasons
+            If orgMatch Then details = details & " | CRN: " & Nz(rsAX.fields("ORGANIZATIONNUMBER").value, vbNullString)
+            If vatMatch Then details = details & " | VAT: " & Nz(rsAX.fields("VATNUM").value, vbNullString)
         End If
 
         rsAX.MoveNext
@@ -708,24 +704,20 @@ Public Function SUPP_CheckAXSupplierDuplicates(ByVal archiveID As Long) As Strin
 
     If foundDuplicate Then
         resultText = "DUPLICATE FOUND"
-        details = CStr(matchCount) & " matching AX record(s) found across all legal entities." & _
-                  vbCrLf & details
+        details = CStr(matchCount) & " matching AX record(s) found across all legal entities." & vbCrLf & details
     Else
         resultText = "PASS"
-        details = "No matching ACCOUNTNUM or ORGANIZATIONNUMBER found in dbo_VENDTABLE across any legal entity."
+        details = "No matching ACCOUNTNUM, ORGANIZATIONNUMBER or VATNUM found in dbo_VENDTABLE across any legal entity."
     End If
 
 SaveResult:
-
     If Not rsAX Is Nothing Then
         rsAX.Close
         Set rsAX = Nothing
     End If
 
     Set rsArchive = db.OpenRecordset( _
-        "SELECT * FROM [SUPP_tblSupplierArchive] WHERE [ID] = " & _
-        CStr(archiveID) & ";", dbOpenDynaset)
-
+        "SELECT * FROM [SUPP_tblSupplierArchive] WHERE [ID] = " & CStr(archiveID) & ";", dbOpenDynaset)
     If Not rsArchive.EOF Then
         rsArchive.Edit
         rsArchive.fields("SUPP_AXDuplicateResult").value = resultText
@@ -747,14 +739,11 @@ CleanExit:
 
 ErrorHandler:
     resultText = "CHECK FAILED"
-    details = "AX duplicate check failed. Error " & Err.Number & ": " & Err.description
-
+    details = "AX duplicate check failed. Error " & Err.Number & ": " & Err.Description
     On Error Resume Next
     If db Is Nothing Then Set db = CurrentDb
     Set rsArchive = db.OpenRecordset( _
-        "SELECT * FROM [SUPP_tblSupplierArchive] WHERE [ID] = " & _
-        CStr(archiveID) & ";", dbOpenDynaset)
-
+        "SELECT * FROM [SUPP_tblSupplierArchive] WHERE [ID] = " & CStr(archiveID) & ";", dbOpenDynaset)
     If Not rsArchive.EOF Then
         rsArchive.Edit
         rsArchive.fields("SUPP_AXDuplicateResult").value = resultText
@@ -762,10 +751,20 @@ ErrorHandler:
         rsArchive.fields("SUPP_AXDuplicateCheckedDate").value = Now()
         rsArchive.Update
     End If
-
     SUPP_CheckAXSupplierDuplicates = resultText
     Resume CleanExit
+End Function
 
+Private Function SUPP_NormaliseVATForDuplicate(ByVal value As String) As String
+    value = UCase$(Trim$(value))
+    value = Replace(value, "GB", vbNullString)
+    value = Replace(value, " ", vbNullString)
+    value = Replace(value, vbTab, vbNullString)
+    value = Replace(value, vbCr, vbNullString)
+    value = Replace(value, vbLf, vbNullString)
+    value = Replace(value, "-", vbNullString)
+    value = Replace(value, Chr$(160), vbNullString)
+    SUPP_NormaliseVATForDuplicate = value
 End Function
 
 

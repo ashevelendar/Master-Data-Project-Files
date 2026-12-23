@@ -547,14 +547,27 @@ Public Function SUPP_VC_RunBank() As Boolean
     On Error GoTo CheckError
 
     Dim archiveID As Long
+    Dim requestRef As String
+
     archiveID = SUPP_VC_GetCurrentArchiveID()
 
-    'The existing bank routine is retained. The archive ID is placed in
-    'TempVars so the bank process can use the same supplier as the Centre.
+    'Resolve the request reference from the exact archive record currently
+    'displayed in the Verification Centre. Do not let the bank routine fall
+    'back to whichever supplier happened to be imported most recently.
+    requestRef = Trim$(Nz(DLookup( _
+        "[Title]", SUPP_VC_ARCHIVE_TABLE, "[ID]=" & archiveID), vbNullString))
+
+    If Len(requestRef) = 0 Then
+        Err.Raise vbObjectError + 7650, "SUPP_VC_RunBank", _
+                  "The request reference could not be read from archive record " & archiveID & "."
+    End If
+
     SUPP_VC_SetTempVar "SUPP_CurrentArchiveID", archiveID
     SUPP_VC_SetTempVar "SUPP_BankVerificationArchiveID", archiveID
 
-    SUPP_RunBankVerification
+    'Pass the exact request reference through to the bank verification.
+    SUPP_RunBankVerification requestRef
+
     SUPP_VC_RunBank = True
     Exit Function
 

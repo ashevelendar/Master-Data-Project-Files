@@ -227,7 +227,8 @@ Public Sub SUPP_ShowBankVerificationForm( _
     ByVal pdfAccountNumber As Variant, _
     Optional ByVal requestFolderURL As String = "", _
     Optional ByVal supplierName As String = "", _
-    Optional ByVal archiveID As Long = 0)
+    Optional ByVal archiveID As Long = 0, _
+    Optional ByVal pdfValuesFromArchive As Boolean = False)
 
     On Error GoTo ErrorHandler
 
@@ -285,7 +286,15 @@ Public Sub SUPP_ShowBankVerificationForm( _
         (Len(SUPP_BVF_Digits(pdfSortCode)) = 6) And _
         (Len(SUPP_BVF_Digits(pdfAccountNumber)) = 8)
 
-    If pdfIsReadable Then
+    If pdfValuesFromArchive Then
+        frm.Controls("lblBVPDFStatus").Caption = _
+            "PDF STATUS: SAVED VALUES LOADED FROM ARCHIVE"
+        frm.Controls("lblBVPDFStatus").ForeColor = _
+            RGB(149, 96, 0)
+        frm.Controls("lblBVManualStatus").Caption = _
+            "PREVIOUSLY SAVED VALUES RESTORED. CHECK THEM AGAINST THE PDF."
+        frm.Controls("lblBVManualStatus").ForeColor = RGB(149, 96, 0)
+    ElseIf pdfIsReadable Then
         frm.Controls("lblBVPDFStatus").Caption = _
             "PDF STATUS: TEXT EXTRACTED"
         frm.Controls("lblBVPDFStatus").ForeColor = _

@@ -616,7 +616,7 @@ Private Sub SUPP_AX_WriteContacts(ByVal ws As Object, ByVal rs As Object)
         ws.Cells(r, 3).value = "email"
         ws.Cells(r, 4).value = poEmail
         ws.Cells(r, 6).value = "Yes"
-        ws.Cells(r, 7).value = "PO"
+        ws.Cells(r, 7).value = "PO emails"
         r = r + 1
     End If
 

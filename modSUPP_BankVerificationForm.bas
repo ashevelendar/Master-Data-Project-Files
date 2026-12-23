@@ -64,7 +64,7 @@ Public Sub SUPP_BuildBankVerificationForm()
         .PopUp = True
         .Modal = False
         .Width = 10000
-        .Section(acDetail).Height = 5800
+        .Section(acDetail).Height = 7200
         .Section(acDetail).BackColor = SUPP_BVF_WHITE
     End With
 
@@ -138,18 +138,45 @@ ctl.TextAlign = 2
 ctl.FontUnderline = True
 ctl.ControlTipText = "Open the original bank details PDF in SharePoint."
 
+    'Manual bank values for invoices or other supporting PDFs.
+    Set ctl = SUPP_BVF_AddLabel(tempName, _
+        "lblBVManualHeading", "MANUAL PDF ENTRY", _
+        360, 4380, 9200, 330, 10, True, RGB(35, 48, 62))
+
+    Set ctl = SUPP_BVF_AddLabel(tempName, _
+        "lblBVManualSortCode", "SORT CODE", _
+        360, 4770, 1050, 420, 9, True, RGB(55, 70, 85))
+
+    Call SUPP_BVF_AddManualInputBox(tempName, "txtBVManualPDFSort", _
+        1450, 4700, 1650, 520, 10)
+
+    Set ctl = SUPP_BVF_AddLabel(tempName, _
+        "lblBVManualAccount", "ACCOUNT NUMBER", _
+        3300, 4770, 1550, 420, 9, True, RGB(55, 70, 85))
+
+    Call SUPP_BVF_AddManualInputBox(tempName, "txtBVManualPDFAccount", _
+        4900, 4700, 1850, 520, 12)
+
+    Call SUPP_BVF_AddManualSaveButton(tempName, "cmdBVSaveManualPDF", _
+        "SAVE PDF VALUES", 7100, 4700, 2150, 520)
+
+    Set ctl = SUPP_BVF_AddLabel(tempName, _
+        "lblBVManualStatus", _
+        "Enter the values shown on the supporting PDF, then press ENTER to save.", _
+        360, 5300, 9200, 360, 9, False, RGB(90, 103, 116))
+
     'Overall result.
     Set ctl = SUPP_BVF_AddLabel(tempName, _
         "lblBVOverallHeading", "OVERALL BANK VERIFICATION", _
-        360, 4580, 9200, 330, 10, True, RGB(35, 48, 62))
+        360, 5780, 9200, 330, 10, True, RGB(35, 48, 62))
 
     Call SUPP_BVF_AddValueBox(tempName, "txtBVOverallResult", _
-        360, 4930, 9090, 500)
+        360, 6130, 9090, 500)
 
     'This note is hidden in normal use and only shown by demo tests.
     Set ctl = SUPP_BVF_AddLabel(tempName, _
         "lblBVDemoWarning", "DEMO DATA ONLY - NOT A REAL VALIDATION", _
-        360, 5420, 9090, 300, 9, True, RGB(166, 28, 28))
+        360, 6710, 9090, 300, 9, True, RGB(166, 28, 28))
     ctl.Visible = False
 
     'Save the temporary form, close it, and rename it.
@@ -198,15 +225,15 @@ Public Sub SUPP_ShowBankVerificationForm( _
     ByVal appAccountNumber As Variant, _
     ByVal externalAccountNumber As Variant, _
     ByVal pdfAccountNumber As Variant, _
-    Optional ByVal pdfURL As String = "", _
-    Optional ByVal supplierName As String = "")
+    Optional ByVal requestFolderURL As String = "", _
+    Optional ByVal supplierName As String = "", _
+    Optional ByVal archiveID As Long = 0)
 
     On Error GoTo ErrorHandler
 
     Dim frm As Access.Form
     Dim sortResult As String
     Dim accountResult As String
-    Dim overallResult As String
     Dim pdfIsReadable As Boolean
 
     'Build the form automatically if it does not exist.
@@ -221,6 +248,7 @@ Public Sub SUPP_ShowBankVerificationForm( _
 
     DoCmd.OpenForm SUPP_BVF_FORM, acNormal
     Set frm = Forms(SUPP_BVF_FORM)
+    frm.Tag = CStr(archiveID)
 
     frm.Controls("lblBVRequest").Caption = _
         "REQUEST: " & requestRef
@@ -247,6 +275,10 @@ Public Sub SUPP_ShowBankVerificationForm( _
         "txtBVAccountPDF", _
         appAccountNumber, externalAccountNumber, pdfAccountNumber, 8)
 
+    'Prefill the manual fields when automatic PDF extraction found values.
+    frm.Controls("txtBVManualPDFSort").Value = SUPP_BVF_Digits(pdfSortCode)
+    frm.Controls("txtBVManualPDFAccount").Value = SUPP_BVF_Digits(pdfAccountNumber)
+
     'PDF is considered readable only when both extracted values
     'are valid. A missing or invalid value triggers manual review.
     pdfIsReadable = _
@@ -265,31 +297,182 @@ Public Sub SUPP_ShowBankVerificationForm( _
             RGB(149, 96, 0)
     End If
 
-    'Set the clickable PDF hyperlink.
+    'Open the supplier request folder rather than one selected PDF.
     With frm.Controls("lblBVPDFLink")
-        If Len(Trim$(pdfURL)) > 0 Then
-            .Caption = "OPEN ORIGINAL BANK DETAILS PDF"
-            .HyperlinkAddress = pdfURL
+        If Len(Trim$(requestFolderURL)) > 0 Then
+            .Caption = "OPEN REQUEST FOLDER"
+            .HyperlinkAddress = requestFolderURL
             .ForeColor = RGB(5, 99, 193)
             .FontUnderline = True
+            .ControlTipText = "Open this supplier request folder in SharePoint."
         Else
-            .Caption = "BANK PDF LINK UNAVAILABLE"
+            .Caption = "REQUEST FOLDER LINK UNAVAILABLE"
             .HyperlinkAddress = vbNullString
             .ForeColor = RGB(120, 120, 120)
             .FontUnderline = False
         End If
     End With
 
-    'Calculate the overall outcome. A confirmed full mismatch
-    'takes priority, then missing evidence, then a partial mismatch.
-    overallResult = SUPP_BVF_OverallResult( _
-        sortResult, accountResult)
+    'Calculate and display the overall outcome.
+    SUPP_BVF_SetOverallDisplay frm, sortResult, accountResult
+
+    Exit Sub
+
+ErrorHandler:
+    MsgBox "Could not display the bank verification form." & _
+           vbCrLf & vbCrLf & _
+           "Error " & Err.Number & ": " & Err.description, _
+           vbCritical, "Bank Verification"
+
+End Sub
+
+'============================================================
+' PUBLIC: SAVE MANUALLY ENTERED PDF VALUES
+' Pressing ENTER activates the form's default save button.
+'============================================================
+
+Public Function SUPP_BVF_SaveManualPDFValues() As Boolean
+
+    On Error GoTo ErrorHandler
+
+    Dim frm As Access.Form
+    Dim db As DAO.Database
+    Dim rs As DAO.Recordset
+    Dim archiveID As Long
+    Dim sortCode As String
+    Dim accountNumber As String
+    Dim sortResult As String
+    Dim accountResult As String
+
+    Set frm = Forms(SUPP_BVF_FORM)
+
+    If Not IsNumeric(Nz(frm.Tag, vbNullString)) Then
+        MsgBox "The supplier archive record could not be identified. " & _
+               "Close the bank verification window and reopen it from the Verification Centre.", _
+               vbExclamation, "Manual Bank Details"
+        Exit Function
+    End If
+
+    archiveID = CLng(frm.Tag)
+
+    If archiveID <= 0 Then
+        MsgBox "The supplier archive record could not be identified.", _
+               vbExclamation, "Manual Bank Details"
+        Exit Function
+    End If
+
+    sortCode = SUPP_BVF_Digits(frm.Controls("txtBVManualPDFSort").Value)
+    accountNumber = SUPP_BVF_Digits(frm.Controls("txtBVManualPDFAccount").Value)
+
+    If Len(sortCode) <> 6 Then
+        MsgBox "Enter a valid six-digit sort code.", _
+               vbExclamation, "Manual Bank Details"
+        frm.Controls("txtBVManualPDFSort").SetFocus
+        Exit Function
+    End If
+
+    If Len(accountNumber) <> 8 Then
+        MsgBox "Enter a valid eight-digit account number.", _
+               vbExclamation, "Manual Bank Details"
+        frm.Controls("txtBVManualPDFAccount").SetFocus
+        Exit Function
+    End If
+
+    Set db = CurrentDb
+    Set rs = db.OpenRecordset( _
+        "SELECT [SUPP_PDF_SortCode], [SUPP_PDF_AccountNo] " & _
+        "FROM [SUPP_tblSupplierArchive] " & _
+        "WHERE [ID]=" & archiveID & ";", _
+        dbOpenDynaset)
+
+    If rs.EOF Then
+        Err.Raise vbObjectError + 7710, _
+                  "SUPP_BVF_SaveManualPDFValues", _
+                  "Supplier archive record " & archiveID & " was not found."
+    End If
+
+    rs.Edit
+    rs.Fields("SUPP_PDF_SortCode").Value = sortCode
+    rs.Fields("SUPP_PDF_AccountNo").Value = accountNumber
+    rs.Update
+
+    rs.Close
+    Set rs = Nothing
+    Set db = Nothing
+
+    'Refresh the PDF comparison cells and all comparison colours.
+    frm.Controls("txtBVManualPDFSort").Value = sortCode
+    frm.Controls("txtBVManualPDFAccount").Value = accountNumber
+
+    sortResult = SUPP_BVF_ColourComparisonRow( _
+        frm, _
+        "txtBVSortAppMain", _
+        "txtBVSortExternal", _
+        "txtBVSortPDF", _
+        frm.Controls("txtBVSortAppMain").Value, _
+        frm.Controls("txtBVSortExternal").Value, _
+        sortCode, 6)
+
+    accountResult = SUPP_BVF_ColourComparisonRow( _
+        frm, _
+        "txtBVAccountAppMain", _
+        "txtBVAccountExternal", _
+        "txtBVAccountPDF", _
+        frm.Controls("txtBVAccountAppMain").Value, _
+        frm.Controls("txtBVAccountExternal").Value, _
+        accountNumber, 8)
+
+    frm.Controls("lblBVPDFStatus").Caption = _
+        "PDF STATUS: MANUALLY ENTERED AND SAVED"
+    frm.Controls("lblBVPDFStatus").ForeColor = RGB(39, 104, 51)
+
+    frm.Controls("lblBVManualStatus").Caption = _
+        "PDF VALUES SAVED TO THE SUPPLIER ARCHIVE."
+    frm.Controls("lblBVManualStatus").ForeColor = RGB(39, 104, 51)
+
+    SUPP_BVF_SetOverallDisplay frm, sortResult, accountResult
+
+    SUPP_BVF_SaveManualPDFValues = True
+
+    MsgBox "The PDF bank details have been saved to the supplier archive." & _
+           vbCrLf & vbCrLf & _
+           "Sort code: " & sortCode & vbCrLf & _
+           "Account number: " & accountNumber & vbCrLf & vbCrLf & _
+           "The comparison has been refreshed.", _
+           vbInformation, "Manual Bank Details Saved"
+
+CleanExit:
+    On Error Resume Next
+    If Not rs Is Nothing Then rs.Close
+    Set rs = Nothing
+    Set db = Nothing
+    Set frm = Nothing
+    Exit Function
+
+ErrorHandler:
+    MsgBox "The manual PDF bank details could not be saved." & _
+           vbCrLf & vbCrLf & _
+           "Error " & Err.Number & ": " & Err.Description, _
+           vbCritical, "Manual Bank Details"
+    Resume CleanExit
+
+End Function
+
+
+Private Sub SUPP_BVF_SetOverallDisplay( _
+    ByVal frm As Access.Form, _
+    ByVal sortResult As String, _
+    ByVal accountResult As String)
+
+    Dim overallResult As String
+
+    overallResult = SUPP_BVF_OverallResult(sortResult, accountResult)
 
     With frm.Controls("txtBVOverallResult")
-        .value = overallResult
+        .Value = overallResult
         .TextAlign = 2
         .FontBold = True
-        .fontSize = 15
+        .FontSize = 15
 
         Select Case overallResult
             Case "PASS"
@@ -307,15 +490,8 @@ Public Sub SUPP_ShowBankVerificationForm( _
         End Select
     End With
 
-    Exit Sub
-
-ErrorHandler:
-    MsgBox "Could not display the bank verification form." & _
-           vbCrLf & vbCrLf & _
-           "Error " & Err.Number & ": " & Err.description, _
-           vbCritical, "Bank Verification"
-
 End Sub
+
 
 '============================================================
 ' PUBLIC: DEMONSTRATION TESTS
@@ -421,6 +597,68 @@ ctl.locked = True
     ctl.FontBold = True
 
     Set SUPP_BVF_AddValueBox = ctl
+
+End Function
+
+Private Function SUPP_BVF_AddManualInputBox( _
+    ByVal formName As String, _
+    ByVal controlName As String, _
+    ByVal leftPos As Long, _
+    ByVal topPos As Long, _
+    ByVal controlWidth As Long, _
+    ByVal controlHeight As Long, _
+    ByVal maxLength As Integer) As Access.Control
+
+    Dim ctl As Access.Control
+
+    Set ctl = CreateControl( _
+        formName, acTextBox, acDetail, , vbNullString, _
+        leftPos, topPos, controlWidth, controlHeight)
+
+    ctl.Name = controlName
+    ctl.ControlSource = vbNullString
+    ctl.Locked = False
+    ctl.Enabled = True
+    ctl.TabStop = True
+    ctl.EnterKeyBehavior = False
+    ctl.MaxLength = maxLength
+    ctl.BackStyle = 1
+    ctl.BackColor = RGB(255, 255, 255)
+    ctl.ForeColor = RGB(35, 48, 62)
+    ctl.BorderStyle = 1
+    ctl.TextAlign = 2
+    ctl.FontSize = 12
+    ctl.FontBold = True
+
+    Set SUPP_BVF_AddManualInputBox = ctl
+
+End Function
+
+Private Function SUPP_BVF_AddManualSaveButton( _
+    ByVal formName As String, _
+    ByVal controlName As String, _
+    ByVal captionText As String, _
+    ByVal leftPos As Long, _
+    ByVal topPos As Long, _
+    ByVal controlWidth As Long, _
+    ByVal controlHeight As Long) As Access.Control
+
+    Dim ctl As Access.Control
+
+    Set ctl = CreateControl( _
+        formName, acCommandButton, acDetail, , captionText, _
+        leftPos, topPos, controlWidth, controlHeight)
+
+    ctl.Name = controlName
+    ctl.Caption = captionText
+    ctl.OnClick = "=SUPP_BVF_SaveManualPDFValues()"
+    ctl.Default = True
+    ctl.TabStop = True
+    ctl.FontName = "Calibri"
+    ctl.FontSize = 9
+    ctl.FontBold = True
+
+    Set SUPP_BVF_AddManualSaveButton = ctl
 
 End Function
 

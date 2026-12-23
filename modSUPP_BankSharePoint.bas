@@ -563,6 +563,97 @@ End Function
 
 
 '============================================================
+' DIAGNOSTIC: LIST SHAREPOINT FILES FOR ONE REQUEST
+'
+' Run SUPP_DiagnoseExternalSupplierForm and enter the request
+' reference. Results are written to the Immediate Window.
+' This routine does not open or modify any SharePoint files.
+'============================================================
+Public Sub SUPP_DiagnoseExternalSupplierForm()
+
+    On Error GoTo ErrorHandler
+
+    Dim requestRef As String
+    Dim db As DAO.Database
+    Dim rs As DAO.Recordset
+    Dim sql As String
+    Dim fileName As String
+    Dim fileType As String
+    Dim filePath As String
+    Dim fileURL As String
+    Dim rowCount As Long
+
+    requestRef = Trim$(InputBox( _
+        "Enter the supplier request reference:", _
+        "External Supplier Form Diagnostics", _
+        "SUPM-NEW-01690"))
+
+    If Len(requestRef) = 0 Then Exit Sub
+
+    sql = "SELECT [Name], [File Type], [Path], [Encoded Absolute URL] " & _
+          "FROM [RequestFolders] " & _
+          "WHERE [Path] LIKE '*" & _
+          Replace(requestRef, "'", "''") & "*'"
+
+    Debug.Print String(90, "=")
+    Debug.Print "EXTERNAL SUPPLIER FORM SHAREPOINT DIAGNOSTICS"
+    Debug.Print "Request reference: [" & requestRef & "]"
+    Debug.Print "SQL: " & sql
+    Debug.Print String(90, "=")
+
+    Set db = CurrentDb
+    Set rs = db.OpenRecordset(sql, dbOpenSnapshot)
+
+    Do While Not rs.EOF
+
+        rowCount = rowCount + 1
+
+        fileName = Nz(rs.Fields("Name").Value, vbNullString)
+        fileType = Nz(rs.Fields("File Type").Value, vbNullString)
+        filePath = Nz(rs.Fields("Path").Value, vbNullString)
+        fileURL = Nz(rs.Fields("Encoded Absolute URL").Value, vbNullString)
+
+        Debug.Print "ROW " & rowCount
+        Debug.Print "  Name: [" & fileName & "]"
+        Debug.Print "  File Type: [" & fileType & "]"
+        Debug.Print "  Path: [" & filePath & "]"
+        Debug.Print "  URL present: " & CStr(Len(fileURL) > 0)
+        Debug.Print "  Name contains External Supplier Form: " & _
+                    CStr(InStr(1, fileName, "External Supplier Form", vbTextCompare) > 0)
+        Debug.Print "  Name ends .xlsx: " & _
+                    CStr(LCase$(Right$(Trim$(fileName), 5)) = ".xlsx")
+        Debug.Print "  File Type equals xlsx: " & _
+                    CStr(LCase$(Trim$(fileType)) = "xlsx")
+        Debug.Print String(90, "-")
+
+        rs.MoveNext
+    Loop
+
+    Debug.Print "TOTAL ROWS MATCHING REQUEST PATH: " & rowCount
+
+    If rowCount = 0 Then
+        Debug.Print "No rows matched the Path filter. Check the linked RequestFolders Path values."
+    End If
+
+CleanExit:
+    On Error Resume Next
+    If Not rs Is Nothing Then rs.Close
+    Set rs = Nothing
+    Set db = Nothing
+    Exit Sub
+
+ErrorHandler:
+    Debug.Print "DIAGNOSTIC ERROR " & Err.Number & ": " & Err.Description
+    MsgBox "The SharePoint diagnostic could not complete." & vbCrLf & _
+           "Error " & Err.Number & ": " & Err.Description & vbCrLf & vbCrLf & _
+           "Check the Immediate Window (Ctrl+G).", _
+           vbExclamation, "External Supplier Form Diagnostics"
+    Resume CleanExit
+
+End Sub
+
+
+'============================================================
 ' PRODUCTION FUNCTION: EXTRACT BANK DETAILS FROM SUPPLIER XLSX
 '============================================================
 Public Function SUPP_ExtractExcelBankDetails( _

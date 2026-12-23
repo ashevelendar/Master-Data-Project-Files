@@ -238,7 +238,7 @@ Public Sub SUPP_ExportPreparedSupplier(ByVal archiveID As Long)
         Array("A_AccountNum", "F_LocationName", "F_Type", "F_Locator", _
               "F_LocatorExtension", "F_IsPrimary", "F_Purpose"), _
         Array("A_AccountNum", "O_Name", "O_AccountID", "O_RegistrationNum", _
-              "O_AccountNum", "O_BankCodeType", "O_SWIFTNo", "VendS21"), _
+              "O_AccountNum", "O_BankCodeType", "O_SWIFTNo", "O_IBAN"), _
         Array("A_AccountNum", "A_DocumentStatus", "AutoSummary", "Exclude") _
     )
 
@@ -637,7 +637,7 @@ Private Sub SUPP_AX_WriteBank(ByVal ws As Object, ByVal rs As Object)
     fields = Array( _
         "VB_A_AccountNum", "VB_O_Name", "VB_O_AccountID", _
         "VB_O_RegistrationNum", "VB_O_AccountNum", "VB_O_BankCodeType", _
-        "VB_O_SWIFTNo", "VB_VendS21")
+        "VB_O_SWIFTNo", "VB_O_BankIBAN")
 
     SUPP_AX_WriteFields ws, rs, fields, 2
 End Sub

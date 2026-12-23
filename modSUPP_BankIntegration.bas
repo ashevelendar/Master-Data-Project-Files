@@ -42,6 +42,7 @@ Public Sub SUPP_RunBankVerification( _
     Dim pdfSortCode As String
     Dim pdfAccountNumber As String
     Dim pdfURL As String
+    Dim requestFolderURL As String
     Dim pdfName As String
     Dim pdfDetails As String
     Dim pdfOK As Boolean
@@ -110,6 +111,11 @@ Public Sub SUPP_RunBankVerification( _
     Debug.Print "PDF account: " & pdfAccountNumber
     Debug.Print "PDF URL: " & pdfURL
 
+    'The verification form links to the request folder so the reviewer
+    'can open any supporting document, including invoices with bank details.
+    requestFolderURL = SUPP_GetRequestFolderURL(requestRef)
+    Debug.Print "REQUEST FOLDER URL: " & requestFolderURL
+
     If Not pdfOK Then
         'Do not discard a value that was successfully extracted.
         'The form will show the missing value as manual intervention.
@@ -128,7 +134,7 @@ Public Sub SUPP_RunBankVerification( _
         requestRef, _
         appSortCode, externalSortCode, pdfSortCode, _
         appAccountNumber, externalAccountNumber, pdfAccountNumber, _
-        pdfURL, supplierName
+        requestFolderURL, supplierName, bankArchiveID
 
     Debug.Print String(75, "=")
     Debug.Print "BANK VERIFICATION DISPLAYED"

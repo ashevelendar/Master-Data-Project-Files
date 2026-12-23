@@ -879,6 +879,12 @@ Private Sub SUPP_AXD_EnsureDeleteButton()
     Dim buttonTop As Long
     Dim detailHeight As Long
 
+    'Close a previous results window before switching the same form to Design View.
+    'This does not save or alter its runtime data.
+    If CurrentProject.AllForms(SUPP_AXD_FORM).IsLoaded Then
+        DoCmd.Close acForm, SUPP_AXD_FORM, acSaveNo
+    End If
+
     'Open the existing form in Design View only to add the missing button.
     'No existing controls are deleted or recreated.
     DoCmd.OpenForm SUPP_AXD_FORM, acDesign

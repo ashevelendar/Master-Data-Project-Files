@@ -710,8 +710,11 @@ Public Function SUPP_AXD_ShowDuplicateResults(ByVal archiveID As Long) As Boolea
     rsAX.Close
     Set rsAX = Nothing
 
+    'Do not open the results window unless this independent AX query found
+    'at least one real matching row. This prevents an empty/stale popup.
     If rowNo = 0 Then
-        resultText = "No matching AX rows were returned. Please rerun the duplicate check."
+        SUPP_AXD_ShowDuplicateResults = False
+        GoTo CleanExit
     End If
 
     'Archive deletion is deliberately not part of duplicate validation.

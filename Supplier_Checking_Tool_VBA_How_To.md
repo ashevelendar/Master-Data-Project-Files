@@ -1,13 +1,4 @@
-# Supplier Checking Tool
-## Developer and operator guide
 
-**Repository:** `ashevelendar/Master-Data-Project-Files`  
-**Branch reviewed:** `ashevelendar-patch-2`  
-**Purpose:** Explain what the Access supplier checking tool does, how its workflows fit together, what each VBA module owns, and where to look when something needs changing.
-
-This guide describes the VBA source currently stored in the repository. It is not a substitute for checking the live Access database, linked SharePoint lists/libraries, AX environment, workbook templates or local configuration. Those are separate dependencies and are not fully represented by the source files in GitHub.
-
----
 
 # 1. What the tool actually does
 

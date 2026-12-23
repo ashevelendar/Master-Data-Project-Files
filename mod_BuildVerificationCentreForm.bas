@@ -418,15 +418,13 @@ Public Function SUPP_OpenVerificationCentre() As Boolean
             "[ID]=" & archiveID), vbNullString)
 
         If StrComp(duplicateResult, "DUPLICATE FOUND", vbTextCompare) = 0 Then
-            'Open a dedicated results window with copyable AX supplier codes.
-            'The request's supplier name is used as the heading, not an AX name lookup.
-            If Not SUPP_AXD_ShowDuplicateResults(archiveID) Then
-                MsgBox "DUPLICATE SUPPLIER FOUND" & vbCrLf & vbCrLf & _
-                       "This supplier already appears to exist in AX." & vbCrLf & _
-                       "The Supplier Verification Centre has not been opened." & _
-                       vbCrLf & vbCrLf & duplicateDetails, _
-                       vbCritical, "Duplicate Supplier"
-            End If
+            'Original behaviour: report the duplicate in a message box only.
+            'Do not open the AX Duplicate Results form.
+            MsgBox "DUPLICATE SUPPLIER FOUND" & vbCrLf & vbCrLf & _
+                   "This supplier already appears to exist in AX." & vbCrLf & _
+                   "The Supplier Verification Centre has not been opened." & _
+                   vbCrLf & vbCrLf & duplicateDetails, _
+                   vbCritical, "Duplicate Supplier"
         Else
             MsgBox "The AX duplicate check could not be completed." & vbCrLf & _
                    "The Supplier Verification Centre has not been opened." & _

@@ -728,6 +728,9 @@ Public Function SUPP_AXD_ShowDuplicateResults(ByVal archiveID As Long) As Boolea
 
     SUPP_AXD_SetControlIfPresent frm, "txtRequestName", supplierName
     SUPP_AXD_SetControlIfPresent frm, "txtSupplierName", supplierName
+    'The heading in the customised form is a Label, not a textbox.
+    'Refresh its Caption explicitly so an old supplier name cannot remain visible.
+    SUPP_AXD_RefreshRequestHeading frm, supplierName
     SUPP_AXD_SetControlIfPresent frm, "txtAXResults", resultText
     SUPP_AXD_SetControlIfPresent frm, "txtResults", resultText
     SUPP_AXD_SetControlIfPresent frm, "txtDuplicateDetails", resultText
@@ -752,6 +755,27 @@ ErrorHandler:
     Resume CleanExit
 
 End Function
+
+
+Private Sub SUPP_AXD_RefreshRequestHeading( _
+    ByVal frm As Access.Form, _
+    ByVal supplierName As String)
+
+    Dim ctl As Access.Control
+    Dim captionText As String
+
+    On Error Resume Next
+
+    For Each ctl In frm.Controls
+        If ctl.ControlType = acLabel Then
+            captionText = Nz(ctl.Caption, vbNullString)
+            If LCase$(Left$(Trim$(captionText), 15)) = "current request" Then
+                ctl.Caption = "Current request: " & supplierName
+            End If
+        End If
+    Next ctl
+
+End Sub
 
 
 Private Sub SUPP_AXD_SetControlIfPresent( _

@@ -656,10 +656,10 @@ Public Function SUPP_AXD_ShowDuplicateResults(ByVal archiveID As Long) As Boolea
     Set rsArchive = Nothing
 
     'Rebuild the lightweight results window for this review.
-    If CurrentProject.AllForms(SUPP_AXD_FORM).IsLoaded Then
-        DoCmd.Close acForm, SUPP_AXD_FORM, acSaveNo
-    End If
     If SUPP_AXD_FormExists(SUPP_AXD_FORM) Then
+        If CurrentProject.AllForms(SUPP_AXD_FORM).IsLoaded Then
+            DoCmd.Close acForm, SUPP_AXD_FORM, acSaveNo
+        End If
         DoCmd.DeleteObject acForm, SUPP_AXD_FORM
     End If
 
@@ -694,7 +694,10 @@ Public Function SUPP_AXD_ShowDuplicateResults(ByVal archiveID As Long) As Boolea
     Set ctl = CreateControl(frm.Name, acTextBox, acDetail, , _
         vbNullString, 360, 100, 100, 100)
     ctl.Name = "txtAXClipboard"
-    ctl.Visible = False
+    ctl.Visible = True
+    ctl.TabStop = False
+    ctl.BorderStyle = 0
+    ctl.BackStyle = 0
 
     y = 1840
 

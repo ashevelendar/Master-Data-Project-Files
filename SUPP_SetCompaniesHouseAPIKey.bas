@@ -634,11 +634,13 @@ Public Function SUPP_AXD_ShowDuplicateResults(ByVal archiveID As Long) As Boolea
 
     Set db = CurrentDb
 
-    'Always use the genuine request in the linked SharePoint list.
+    'Use the exact local archive row selected by the Verification Centre.
+    'This keeps the displayed supplier and all three compared identifiers tied
+    'to the same request record, even if the SharePoint list changes afterwards.
     Set rsArchive = db.OpenRecordset( _
         "SELECT [ID], [Title], [SupplierKnownAsName], [AXSupplierName], [CompanyName], " & _
         "[AXSupplierCode], [CompanyRegistrationNo], [NewVATNo], [CurrentVATNo] " & _
-        "FROM [App Main] WHERE [ID]=" & archiveID & ";", dbOpenSnapshot)
+        "FROM [SUPP_tblSupplierArchive] WHERE [ID]=" & archiveID & ";", dbOpenSnapshot)
 
     If rsArchive.EOF Then
         Err.Raise vbObjectError + 2120, "SUPP_AXD_ShowDuplicateResults", _
@@ -1016,10 +1018,11 @@ Public Function SUPP_CheckAXSupplierDuplicates(ByVal archiveID As Long) As Strin
     Set db = CurrentDb
     SUPP_EnsureCompaniesHouseArchiveFields
 
-    'Use the live SharePoint request values, not a potentially stale archive copy.
-    'archiveID is the SharePoint item ID retained by the import process.
+    'Use the exact local archive row selected by the Verification Centre.
+    'The archive is the queue of requests awaiting verification, so it is the
+    'authoritative snapshot for the three identifiers checked against AX.
     sql = "SELECT [ID], [Title], [AXSupplierCode], [CompanyRegistrationNo], " & _
-          "[NewVATNo], [CurrentVATNo] FROM [App Main] " & _
+          "[NewVATNo], [CurrentVATNo] FROM [SUPP_tblSupplierArchive] " & _
           "WHERE [ID] = " & CStr(archiveID) & ";"
     Set rsArchive = db.OpenRecordset(sql, dbOpenSnapshot)
 

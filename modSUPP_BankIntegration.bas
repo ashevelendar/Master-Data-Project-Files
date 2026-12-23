@@ -46,6 +46,7 @@ Public Sub SUPP_RunBankVerification( _
     Dim pdfName As String
     Dim pdfDetails As String
     Dim pdfOK As Boolean
+    Dim pdfValuesFromArchive As Boolean
 
     Dim appOK As Boolean
 
@@ -117,10 +118,13 @@ Public Sub SUPP_RunBankVerification( _
     Debug.Print "REQUEST FOLDER URL: " & requestFolderURL
 
     If Not pdfOK Then
-        'Do not discard a value that was successfully extracted.
-        'The form will show the missing value as manual intervention.
+        'Keep any valid value extracted during this run, then restore any
+        'previously saved value for a field the current PDF scan could not read.
         If Len(pdfSortCode) <> 6 Then pdfSortCode = vbNullString
         If Len(pdfAccountNumber) <> 8 Then pdfAccountNumber = vbNullString
+
+        pdfValuesFromArchive = SUPP_BI_LoadSavedPDFValues( _
+            bankArchiveID, pdfSortCode, pdfAccountNumber)
     End If
 
     '4. Save the extracted supporting-document values to this archive record.
@@ -134,7 +138,7 @@ Public Sub SUPP_RunBankVerification( _
         requestRef, _
         appSortCode, externalSortCode, pdfSortCode, _
         appAccountNumber, externalAccountNumber, pdfAccountNumber, _
-        requestFolderURL, supplierName, bankArchiveID
+        requestFolderURL, supplierName, bankArchiveID, pdfValuesFromArchive
 
     Debug.Print String(75, "=")
     Debug.Print "BANK VERIFICATION DISPLAYED"
@@ -353,6 +357,57 @@ End Sub
 
 
 
+
+
+'Load previously saved PDF values when the current document scan cannot
+'read them. Existing valid values from the current scan take priority.
+Private Function SUPP_BI_LoadSavedPDFValues( _
+    ByVal archiveID As Long, _
+    ByRef pdfSortCode As String, _
+    ByRef pdfAccountNumber As String) As Boolean
+
+    On Error GoTo LoadError
+
+    Dim rs As DAO.Recordset
+    Dim savedSortCode As String
+    Dim savedAccountNumber As String
+
+    Set rs = CurrentDb.OpenRecordset( _
+        "SELECT [SUPP_PDF_SortCode], [SUPP_PDF_AccountNo] " & _
+        "FROM [SUPP_tblSupplierArchive] " & _
+        "WHERE [ID]=" & archiveID & ";", _
+        dbOpenSnapshot)
+
+    If rs.EOF Then GoTo CleanExit
+
+    savedSortCode = SUPP_NormaliseBankValue( _
+        Nz(rs.Fields("SUPP_PDF_SortCode").Value, vbNullString))
+    savedAccountNumber = SUPP_NormaliseBankValue( _
+        Nz(rs.Fields("SUPP_PDF_AccountNo").Value, vbNullString))
+
+    If Len(pdfSortCode) <> 6 And Len(savedSortCode) = 6 Then
+        pdfSortCode = savedSortCode
+        SUPP_BI_LoadSavedPDFValues = True
+    End If
+
+    If Len(pdfAccountNumber) <> 8 And Len(savedAccountNumber) = 8 Then
+        pdfAccountNumber = savedAccountNumber
+        SUPP_BI_LoadSavedPDFValues = True
+    End If
+
+CleanExit:
+    On Error Resume Next
+    If Not rs Is Nothing Then rs.Close
+    Set rs = Nothing
+    Exit Function
+
+LoadError:
+    Debug.Print "Could not reload saved PDF bank values. Error " & _
+                Err.Number & ": " & Err.Description
+    SUPP_BI_LoadSavedPDFValues = False
+    Resume CleanExit
+
+End Function
 
 
 '============================================================

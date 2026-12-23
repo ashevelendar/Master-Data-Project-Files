@@ -368,6 +368,8 @@ Public Function SUPP_OpenVerificationCentre() As Boolean
 
     Dim rs As DAO.Recordset
     Dim archiveID As Long
+    Dim duplicateResult As String
+    Dim duplicateDetails As String
 
     SUPP_VC_EnsureAuditFields
     Set rs = CurrentDb.OpenRecordset( _
@@ -384,15 +386,33 @@ Public Function SUPP_OpenVerificationCentre() As Boolean
     rs.Close
     Set rs = Nothing
 
+    'Close any previously displayed centre before running the gate check.
     If SUPP_VC_IsFormLoaded(SUPP_VC_FORM) Then
-        If IsNumeric(Nz(Forms(SUPP_VC_FORM).OpenArgs, vbNullString)) Then
-            If CLng(Forms(SUPP_VC_FORM).OpenArgs) = archiveID Then
-                DoCmd.SelectObject acForm, SUPP_VC_FORM
-                SUPP_OpenVerificationCentre = True
-                GoTo CleanExit
-            End If
-        End If
         DoCmd.Close acForm, SUPP_VC_FORM, acSaveNo
+    End If
+
+    'Run the AX duplicate check before the Verification Centre is displayed.
+    'Only PASS is allowed through. Duplicates and check failures block entry.
+    duplicateResult = SUPP_CheckAXSupplierDuplicates(archiveID)
+
+    If StrComp(duplicateResult, "PASS", vbTextCompare) <> 0 Then
+        duplicateDetails = Nz(DLookup( _
+            "[SUPP_AXDuplicateDetails]", SUPP_VC_ARCHIVE_TABLE, _
+            "[ID]=" & archiveID), vbNullString)
+
+        If StrComp(duplicateResult, "DUPLICATE FOUND", vbTextCompare) = 0 Then
+            MsgBox "DUPLICATE SUPPLIER FOUND" & vbCrLf & vbCrLf & _
+                   "This supplier already appears to exist in AX." & vbCrLf & _
+                   "The Supplier Verification Centre has not been opened." & _
+                   vbCrLf & vbCrLf & duplicateDetails, _
+                   vbCritical, "Duplicate Supplier"
+        Else
+            MsgBox "The AX duplicate check could not be completed." & vbCrLf & _
+                   "The Supplier Verification Centre has not been opened." & _
+                   vbCrLf & vbCrLf & duplicateDetails, _
+                   vbCritical, "Supplier Duplicate Check"
+        End If
+        GoTo CleanExit
     End If
 
     DoCmd.OpenForm SUPP_VC_FORM, acNormal, , , acFormEdit, _
@@ -407,7 +427,7 @@ CleanExit:
 
 openError:
     MsgBox "Could not open the Supplier Verification Centre." & vbCrLf & _
-           "Error " & Err.Number & ": " & Err.description, _
+           "Error " & Err.Number & ": " & Err.Description, _
            vbExclamation, "Supplier Verification Centre"
     Resume CleanExit
 End Function

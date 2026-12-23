@@ -714,9 +714,8 @@ Public Function SUPP_AXD_ShowDuplicateResults(ByVal archiveID As Long) As Boolea
         resultText = "No matching AX rows were returned. Please rerun the duplicate check."
     End If
 
-    'Add the archive-delete button once, without rebuilding the user's form.
-    'The helper leaves all existing controls and formatting untouched.
-    SUPP_AXD_EnsureDeleteButton
+    'Archive deletion is deliberately not part of duplicate validation.
+    'The results form is read-only; no delete action is injected here.
 
     'Update only data controls that already exist on the user's form.
     If CurrentProject.AllForms(SUPP_AXD_FORM).IsLoaded Then
@@ -942,84 +941,15 @@ End Sub
 
 Public Function SUPP_AXD_DeleteArchiveRequest() As Boolean
 
-    On Error GoTo DeleteError
+    'Safety lock: archive deletion is disabled from the AX results form.
+    'The old implementation assumed the SharePoint item ID and local archive
+    'ID were identical. They are not guaranteed to be the same.
+    MsgBox "Archive deletion has been disabled." & vbCrLf & vbCrLf & _
+           "This request must be matched to its local archive record explicitly. " & _
+           "No records have been deleted.", _
+           vbExclamation, "Archive Deletion Disabled"
 
-    Dim archiveID As Long
-    Dim supplierName As String
-    Dim requestTitle As String
-    Dim answer As VbMsgBoxResult
-    Dim db As DAO.Database
-    Dim sql As String
-
-    If Not CurrentProject.AllForms(SUPP_AXD_FORM).IsLoaded Then
-        Err.Raise vbObjectError + 2130, "SUPP_AXD_DeleteArchiveRequest", _
-                  "The AX duplicate results form is not open."
-    End If
-
-    If Not IsNumeric(Nz(Forms(SUPP_AXD_FORM).OpenArgs, vbNullString)) Then
-        Err.Raise vbObjectError + 2131, "SUPP_AXD_DeleteArchiveRequest", _
-                  "The archive ID is missing. The request has not been deleted."
-    End If
-
-    archiveID = CLng(Forms(SUPP_AXD_FORM).OpenArgs)
-    If archiveID <= 0 Then
-        Err.Raise vbObjectError + 2132, "SUPP_AXD_DeleteArchiveRequest", _
-                  "The archive ID is invalid. The request has not been deleted."
-    End If
-
-    supplierName = Nz(DLookup("[SupplierKnownAsName]", _
-        "SUPP_tblSupplierArchive", "[ID]=" & archiveID), vbNullString)
-    If Len(Trim$(supplierName)) = 0 Then
-        supplierName = Nz(DLookup("[CompanyName]", _
-            "SUPP_tblSupplierArchive", "[ID]=" & archiveID), vbNullString)
-    End If
-    requestTitle = Nz(DLookup("[Title]", _
-        "SUPP_tblSupplierArchive", "[ID]=" & archiveID), vbNullString)
-
-    If DCount("*", "SUPP_tblSupplierArchive", "[ID]=" & archiveID) = 0 Then
-        Err.Raise vbObjectError + 2133, "SUPP_AXD_DeleteArchiveRequest", _
-                  "Archive record " & archiveID & " no longer exists."
-    End If
-
-    answer = MsgBox( _
-        "PERMANENTLY DELETE THIS REQUEST FROM THE LOCAL ARCHIVE?" & vbCrLf & vbCrLf & _
-        "Supplier: " & supplierName & vbCrLf & _
-        "Request: " & requestTitle & vbCrLf & _
-        "Archive ID: " & archiveID & vbCrLf & vbCrLf & _
-        "This cannot be undone." & vbCrLf & _
-        "The original SharePoint request and AX supplier record will NOT be deleted.", _
-        vbYesNo + vbCritical + vbDefaultButton2, _
-        "Confirm Permanent Archive Deletion")
-
-    If answer <> vbYes Then Exit Function
-
-    Set db = CurrentDb
-    sql = "DELETE FROM [SUPP_tblSupplierArchive] WHERE [ID]=" & CStr(archiveID) & ";"
-    db.Execute sql, dbFailOnError
-
-    If db.RecordsAffected <> 1 Then
-        Err.Raise vbObjectError + 2134, "SUPP_AXD_DeleteArchiveRequest", _
-                  "Expected to delete one archive row, but deleted " & db.RecordsAffected & "."
-    End If
-
-    DoCmd.Close acForm, SUPP_AXD_FORM, acSaveNo
-
-    MsgBox "The request has been permanently removed from SUPP_tblSupplierArchive." & _
-           vbCrLf & vbCrLf & _
-           "The SharePoint request and AX supplier record were left untouched.", _
-           vbInformation, "Archive Request Deleted"
-
-    SUPP_AXD_DeleteArchiveRequest = True
-
-CleanExit:
-    Set db = Nothing
-    Exit Function
-
-DeleteError:
-    MsgBox "The archive request could not be deleted." & vbCrLf & _
-           "Error " & Err.Number & ": " & Err.Description, _
-           vbExclamation, "Archive Deletion"
-    Resume CleanExit
+    SUPP_AXD_DeleteArchiveRequest = False
 
 End Function
 

@@ -372,8 +372,15 @@ Public Function SUPP_OpenVerificationCentre() As Boolean
     Dim duplicateDetails As String
 
     SUPP_VC_EnsureAuditFields
-    'Select the latest archived request that still exists in the live SharePoint
-    'list. Explicitly exclude the known developer/test placeholder request.
+
+    'Discard any old results window so it cannot continue showing a request
+    'that has since been removed from the local archive.
+    If SUPP_VC_IsFormLoaded("frmSUPP_AXDuplicateResults") Then
+        DoCmd.Close acForm, "frmSUPP_AXDuplicateResults", acSaveNo
+    End If
+
+    'Select the latest remaining archived request that still exists in SharePoint.
+    'If the most recent archive row was deleted, the next remaining request wins.
     Set rs = CurrentDb.OpenRecordset( _
         "SELECT TOP 1 A.[ID] " & _
         "FROM [" & SUPP_VC_ARCHIVE_TABLE & "] AS A " & _
@@ -383,7 +390,11 @@ Public Function SUPP_OpenVerificationCentre() As Boolean
         "ORDER BY A.[SUPP_ImportedDate] DESC, A.[ID] DESC;", dbOpenSnapshot)
 
     If rs.EOF Then
-        MsgBox "There are no imported supplier requests to verify.", _
+        If SUPP_VC_IsFormLoaded(SUPP_VC_FORM) Then
+            DoCmd.Close acForm, SUPP_VC_FORM, acSaveNo
+        End If
+        MsgBox "No request loaded." & vbCrLf & vbCrLf & _
+               "There are no remaining genuine supplier requests in the local archive to verify.", _
                vbInformation, "Supplier Verification Centre"
         GoTo CleanExit
     End If

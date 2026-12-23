@@ -147,17 +147,17 @@ ctl.ControlTipText = "Open this supplier request folder in SharePoint."
         "lblBVManualSortCode", "SORT CODE", _
         360, 4770, 1050, 420, 9, True, RGB(55, 70, 85))
 
-    Call SUPP_BVF_AddManualInputBox(tempName, "txtBVManualPDFSort", _
+    Set ctl = SUPP_BVF_AddManualInputBox(tempName, "txtBVManualPDFSort", _
         1450, 4700, 1650, 520, 10)
 
     Set ctl = SUPP_BVF_AddLabel(tempName, _
         "lblBVManualAccount", "ACCOUNT NUMBER", _
         3300, 4770, 1550, 420, 9, True, RGB(55, 70, 85))
 
-    Call SUPP_BVF_AddManualInputBox(tempName, "txtBVManualPDFAccount", _
+    Set ctl = SUPP_BVF_AddManualInputBox(tempName, "txtBVManualPDFAccount", _
         4900, 4700, 1850, 520, 12)
 
-    Call SUPP_BVF_AddManualSaveButton(tempName, "cmdBVSaveManualPDF", _
+    Set ctl = SUPP_BVF_AddManualSaveButton(tempName, "cmdBVSaveManualPDF", _
         "SAVE PDF VALUES", 7100, 4700, 2150, 520)
 
     Set ctl = SUPP_BVF_AddLabel(tempName, _
@@ -213,6 +213,47 @@ ErrorHandler:
 
 End Sub
 
+Private Function SUPP_BVF_FormHasControl( _
+    ByVal formName As String, _
+    ByVal controlName As String) As Boolean
+
+    On Error GoTo NoControl
+
+    Dim frm As Access.Form
+    Dim ctl As Access.Control
+
+    If Not SUPP_BVF_FormExists(formName) Then Exit Function
+
+    If CurrentProject.AllForms(formName).IsLoaded Then
+        Set frm = Forms(formName)
+    Else
+        DoCmd.OpenForm formName, acDesign, , , , acHidden
+        Set frm = Forms(formName)
+    End If
+
+    Set ctl = frm.Controls(controlName)
+    SUPP_BVF_FormHasControl = True
+
+CleanExit:
+    On Error Resume Next
+    If Not frm Is Nothing Then
+        If Not CurrentProject.AllForms(formName).IsLoaded Then
+            DoCmd.Close acForm, formName, acSaveNo
+        ElseIf frm.CurrentView = 0 Then
+            DoCmd.Close acForm, formName, acSaveNo
+        End If
+    End If
+    Set ctl = Nothing
+    Set frm = Nothing
+    Exit Function
+
+NoControl:
+    SUPP_BVF_FormHasControl = False
+    Resume CleanExit
+
+End Function
+
+
 '============================================================
 ' PUBLIC: OPEN AND POPULATE THE FORM
 '============================================================
@@ -239,6 +280,12 @@ Public Sub SUPP_ShowBankVerificationForm( _
 
     'Build the form automatically if it does not exist.
     If Not SUPP_BVF_FormExists(SUPP_BVF_FORM) Then
+        SUPP_BuildBankVerificationForm
+    ElseIf Not SUPP_BVF_FormHasControl(SUPP_BVF_FORM, "txtBVManualPDFSort") _
+        Or Not SUPP_BVF_FormHasControl(SUPP_BVF_FORM, "txtBVManualPDFAccount") _
+        Or Not SUPP_BVF_FormHasControl(SUPP_BVF_FORM, "cmdBVSaveManualPDF") Then
+
+        'An older generated form exists. Rebuild it to add the manual controls.
         SUPP_BuildBankVerificationForm
     End If
 

@@ -22,7 +22,7 @@ Public Sub SUPP_TestExtractBankDetails()
         "FROM [RequestFolders] " & _
         "WHERE [Path] LIKE '*SUPM-AMD-01551*' " & _
         "AND [File Type] = 'xlsx' " & _
-        "AND [Name] LIKE '*External Supplier Form*'", _
+        "AND [URL Path] LIKE '*External Supplier Form*'", _
         dbOpenSnapshot)
 
     If rs.EOF Then
@@ -216,14 +216,14 @@ Public Sub SUPP_TestExtractBankDetailsPDF()
     Set db = CurrentDb
 
 Set rs = db.OpenRecordset( _
-    "SELECT [Name], [Encoded Absolute URL] " & _
+    "SELECT [URL Path], [Encoded Absolute URL] " & _
     "FROM [RequestFolders] " & _
     "WHERE [Path] LIKE '*" & _
     Replace(requestRef, "'", "''") & "*' " & _
     "AND [File Type] = 'pdf' " & _
     "AND (" & _
-    "[Name] LIKE '*Bank Details*' " & _
-    "OR [Name] LIKE '*Change of Bank*'" & _
+    "[URL Path] LIKE '*Bank Details*' " & _
+    "OR [URL Path] LIKE '*Change of Bank*'" & _
     ")", _
     dbOpenSnapshot)
 
@@ -237,7 +237,7 @@ Set rs = db.OpenRecordset( _
 
     End If
 
-    Filename = Nz(rs.fields("Name").value, "")
+    Filename = SUPP_FileNameFromURLPath(Nz(rs.Fields("URL Path").Value, ""))
     fileURL = Nz(rs.fields("Encoded Absolute URL").value, "")
 
     rs.MoveNext
@@ -562,6 +562,25 @@ End Function
 
 
 
+'Return the filename portion of the SharePoint URL Path.
+'The linked SharePoint table's [Name] field is blank, but [URL Path]
+'contains the full library-relative path including the filename.
+Private Function SUPP_FileNameFromURLPath(ByVal urlPath As String) As String
+
+    Dim separatorPosition As Long
+
+    urlPath = Trim$(urlPath)
+    separatorPosition = InStrRev(urlPath, "/")
+
+    If separatorPosition > 0 Then
+        SUPP_FileNameFromURLPath = Mid$(urlPath, separatorPosition + 1)
+    Else
+        SUPP_FileNameFromURLPath = urlPath
+    End If
+
+End Function
+
+
 '============================================================
 ' DIAGNOSTIC: LIST SHAREPOINT FILES FOR ONE REQUEST
 '
@@ -683,7 +702,7 @@ Public Function SUPP_ExtractExcelBankDetails( _
     '1. Find the External Supplier Form using existing logic.
     '--------------------------------------------------------
 
-    sql = "SELECT [Name], [Encoded Absolute URL] " & _
+    sql = "SELECT [URL Path], [Encoded Absolute URL] " & _
           "FROM [RequestFolders] " & _
           "WHERE [Path] LIKE '*" & _
           Replace(requestRef, "'", "''") & "*'"
@@ -694,7 +713,7 @@ Public Function SUPP_ExtractExcelBankDetails( _
 
     Do While Not rs.EOF
 
-        candidateName = CStr(Nz(rs.fields("Name").value, vbNullString))
+        candidateName = SUPP_FileNameFromURLPath(Nz(rs.Fields("URL Path").Value, vbNullString))
 
         If InStr(candidateName, "#") > 0 Then
             candidateName = Left$(candidateName, InStr(candidateName, "#") - 1)
@@ -845,7 +864,7 @@ Public Function SUPP_ExtractExcelBankDetails( _
     Debug.Print "External Supplier Form not found by filename."
     Debug.Print "Starting fallback Excel workbook search."
 
-    sql = "SELECT [Name], [Encoded Absolute URL] " & _
+    sql = "SELECT [URL Path], [Encoded Absolute URL] " & _
           "FROM [RequestFolders] " & _
           "WHERE [Path] LIKE '*" & _
           Replace(requestRef, "'", "''") & "*'"
@@ -854,7 +873,7 @@ Public Function SUPP_ExtractExcelBankDetails( _
 
     Do While Not rs.EOF
 
-        candidateName = CStr(Nz(rs.fields("Name").value, vbNullString))
+        candidateName = SUPP_FileNameFromURLPath(Nz(rs.Fields("URL Path").Value, vbNullString))
 
         If InStr(candidateName, "#") > 0 Then
             candidateName = Left$(candidateName, InStr(candidateName, "#") - 1)
@@ -1013,16 +1032,16 @@ Public Function SUPP_ExtractPDFBankDetails( _
     stage = "Finding bank PDFs"
     Set db = CurrentDb
 
-    sql = "SELECT [Name], [Encoded Absolute URL] " & _
+    sql = "SELECT [URL Path], [Encoded Absolute URL] " & _
           "FROM [RequestFolders] " & _
           "WHERE [Path] LIKE '*" & _
           Replace(requestRef, "'", "''") & "*' " & _
           "AND LCase([File Type]) = 'pdf' " & _
           "AND (" & _
-          "LCase([Name]) LIKE '*bank details*' " & _
-          "OR LCase([Name]) LIKE '*bank letterhead*' " & _
-          "OR LCase([Name]) LIKE '*bank*' " & _
-          "OR LCase([Name]) LIKE '*change of bank*'" & _
+          "[URL Path] LIKE '*bank details*' " & _
+          "OR [URL Path] LIKE '*bank letterhead*' " & _
+          "OR [URL Path] LIKE '*bank*' " & _
+          "OR [URL Path] LIKE '*change of bank*'" & _
           ")"
 
     Set rs = db.OpenRecordset(sql, dbOpenSnapshot)
@@ -1037,7 +1056,7 @@ Public Function SUPP_ExtractPDFBankDetails( _
         fileCount = fileCount + 1
 
         matchedFiles = matchedFiles & _
-                       CStr(Nz(rs.fields("Name").value, "")) & _
+                       SUPP_FileNameFromURLPath(Nz(rs.Fields("URL Path").Value, "")) & _
                        vbCrLf
 
         rs.MoveNext
@@ -1057,7 +1076,7 @@ Public Function SUPP_ExtractPDFBankDetails( _
     'Only one matching PDF exists.
     rs.MoveFirst
 
-    pdfName = CStr(Nz(rs.fields("Name").value, ""))
+    pdfName = SUPP_FileNameFromURLPath(Nz(rs.Fields("URL Path").Value, ""))
     pdfURL = CStr(Nz(rs.fields("Encoded Absolute URL").value, ""))
 
     rs.Close

@@ -602,6 +602,277 @@ Private Function SUPP_NewOrCurrent( _
 
 End Function
 
+
+'============================================================
+' AX DUPLICATE RESULTS FORM
+' Shows matched AX records with a copy button for each account code.
+' Supplier heading is taken from the current supplier request.
+'============================================================
+
+Private Const SUPP_AXD_FORM As String = "frmSUPP_AXDuplicateResults"
+
+Public Function SUPP_AXD_ShowDuplicateResults(ByVal archiveID As Long) As Boolean
+
+    On Error GoTo ErrorHandler
+
+    Dim db As DAO.Database
+    Dim rsArchive As DAO.Recordset
+    Dim rsAX As DAO.Recordset
+    Dim supplierName As String
+    Dim proposedAXCode As String
+    Dim proposedOrgNumber As String
+    Dim proposedVAT As String
+    Dim existingAXCode As String
+    Dim existingOrgNumber As String
+    Dim existingVAT As String
+    Dim legalEntity As String
+    Dim matchReasons As String
+    Dim y As Long
+    Dim rowNo As Long
+    Dim frm As Access.Form
+    Dim ctl As Access.Control
+    Dim sql As String
+
+    Set db = CurrentDb
+
+    Set rsArchive = db.OpenRecordset( _
+        "SELECT [SupplierKnownAsName], [AXSupplierName], [CompanyName], " & _
+        "[AXSupplierCode], [CompanyRegistrationNo], [NewVATNo], [CurrentVATNo] " & _
+        "FROM [SUPP_tblSupplierArchive] WHERE [ID]=" & archiveID & ";", _
+        dbOpenSnapshot)
+
+    If rsArchive.EOF Then GoTo CleanExit
+
+    supplierName = SUPP_AXD_FirstValue(rsArchive, _
+        Array("SupplierKnownAsName", "AXSupplierName", "CompanyName"))
+    proposedAXCode = Trim$(Nz(rsArchive.Fields("AXSupplierCode").Value, vbNullString))
+    proposedOrgNumber = SUPP_NormaliseCompanyNumber( _
+        Nz(rsArchive.Fields("CompanyRegistrationNo").Value, vbNullString))
+    proposedVAT = SUPP_NormaliseVATForDuplicate( _
+        SUPP_NewOrCurrent(rsArchive, "NewVATNo", "CurrentVATNo"))
+
+    rsArchive.Close
+    Set rsArchive = Nothing
+
+    'Rebuild the lightweight results window for this review.
+    If CurrentProject.AllForms(SUPP_AXD_FORM).IsLoaded Then
+        DoCmd.Close acForm, SUPP_AXD_FORM, acSaveNo
+    End If
+    If SUPP_AXD_FormExists(SUPP_AXD_FORM) Then
+        DoCmd.DeleteObject acForm, SUPP_AXD_FORM
+    End If
+
+    Set frm = CreateForm
+    frm.Caption = "AX Duplicate Results"
+    frm.Width = 11200
+    frm.Section(acDetail).Height = 900
+    frm.NavigationButtons = False
+    frm.RecordSelectors = False
+    frm.DividingLines = False
+    frm.ScrollBars = 2
+
+    Set ctl = CreateControl(frm.Name, acLabel, acDetail, , _
+        "AX DUPLICATE RESULTS", 360, 240, 10000, 420)
+    ctl.FontName = "Calibri"
+    ctl.FontSize = 17
+    ctl.FontBold = True
+
+    Set ctl = CreateControl(frm.Name, acLabel, acDetail, , _
+        "Current request: " & supplierName, 360, 760, 10000, 360)
+    ctl.FontName = "Calibri"
+    ctl.FontSize = 11
+    ctl.FontBold = True
+
+    Set ctl = CreateControl(frm.Name, acLabel, acDetail, , _
+        "Copy the AX supplier code for the matching record. Legal entity and match reason are shown alongside it.", _
+        360, 1160, 10000, 500)
+    ctl.FontName = "Calibri"
+    ctl.FontSize = 9
+
+    y = 1840
+
+    Set rsAX = db.OpenRecordset( _
+        "SELECT [ACCOUNTNUM], [ORGANIZATIONNUMBER], [VATNUM], [DATAAREAID] " & _
+        "FROM [dbo_VENDTABLE];", dbOpenSnapshot)
+
+    Do While Not rsAX.EOF
+
+        existingAXCode = Trim$(Nz(rsAX.Fields("ACCOUNTNUM").Value, vbNullString))
+        existingOrgNumber = SUPP_NormaliseCompanyNumber( _
+            Nz(rsAX.Fields("ORGANIZATIONNUMBER").Value, vbNullString))
+        existingVAT = SUPP_NormaliseVATForDuplicate( _
+            Nz(rsAX.Fields("VATNUM").Value, vbNullString))
+        legalEntity = Trim$(Nz(rsAX.Fields("DATAAREAID").Value, vbNullString))
+
+        matchReasons = vbNullString
+        If Len(proposedAXCode) > 0 And _
+           StrComp(existingAXCode, proposedAXCode, vbTextCompare) = 0 Then
+            matchReasons = matchReasons & "AX supplier code, "
+        End If
+        If Len(proposedOrgNumber) > 0 And Len(existingOrgNumber) > 0 And _
+           StrComp(existingOrgNumber, proposedOrgNumber, vbTextCompare) = 0 Then
+            matchReasons = matchReasons & "company registration number, "
+        End If
+        If Len(proposedVAT) > 0 And Len(existingVAT) > 0 And _
+           StrComp(existingVAT, proposedVAT, vbTextCompare) = 0 Then
+            matchReasons = matchReasons & "VAT number, "
+        End If
+
+        If Len(matchReasons) > 0 Then
+            rowNo = rowNo + 1
+
+            Set ctl = CreateControl(frm.Name, acLabel, acDetail, , _
+                "AX CODE", 360, y, 1200, 300)
+            ctl.FontBold = True
+            Set ctl = CreateControl(frm.Name, acTextBox, acDetail, , _
+                existingAXCode, 1600, y - 60, 2500, 390)
+            ctl.Name = "txtAXCode" & rowNo
+            ctl.Locked = True
+            ctl.BackColor = RGB(245, 247, 250)
+            ctl.FontBold = True
+            ctl.FontSize = 11
+
+            Set ctl = CreateControl(frm.Name, acCommandButton, acDetail, , _
+                "COPY AX CODE", 4300, y - 60, 1700, 390)
+            ctl.Name = "cmdCopyAX" & rowNo
+            ctl.OnClick = "=SUPP_AXD_CopyCode(""" & Replace(existingAXCode, """", """""") & """)"
+
+            Set ctl = CreateControl(frm.Name, acLabel, acDetail, , _
+                "LEGAL ENTITY: " & legalEntity & _
+                "     MATCHED ON: " & Left$(matchReasons, Len(matchReasons) - 2), _
+                1600, y + 390, 8500, 360)
+            ctl.FontSize = 9
+
+            If Len(existingOrgNumber) > 0 Then
+                Set ctl = CreateControl(frm.Name, acLabel, acDetail, , _
+                    "CRN: " & Nz(rsAX.Fields("ORGANIZATIONNUMBER").Value, vbNullString), _
+                    1600, y + 740, 4000, 300)
+                ctl.FontSize = 9
+            End If
+
+            If Len(existingVAT) > 0 Then
+                Set ctl = CreateControl(frm.Name, acLabel, acDetail, , _
+                    "VAT: " & Nz(rsAX.Fields("VATNUM").Value, vbNullString), _
+                    5800, y + 740, 4000, 300)
+                ctl.FontSize = 9
+            End If
+
+            y = y + 1250
+        End If
+
+        rsAX.MoveNext
+    Loop
+
+    rsAX.Close
+    Set rsAX = Nothing
+
+    If rowNo = 0 Then
+        Set ctl = CreateControl(frm.Name, acLabel, acDetail, , _
+            "No matching AX rows could be reloaded. Please rerun the duplicate check.", _
+            360, y, 10000, 400)
+        y = y + 600
+    End If
+
+    Set ctl = CreateControl(frm.Name, acCommandButton, acDetail, , _
+        "CLOSE", 8200, y + 200, 1700, 450)
+    ctl.OnClick = "=SUPP_AXD_CloseResults()"
+
+    frm.Section(acDetail).Height = y + 900
+    DoCmd.Save acForm, frm.Name
+    DoCmd.Close acForm, frm.Name, acSaveYes
+    DoCmd.Rename SUPP_AXD_FORM, acForm, "Form1"
+    DoCmd.OpenForm SUPP_AXD_FORM, acNormal
+
+    SUPP_AXD_ShowDuplicateResults = (rowNo > 0)
+
+CleanExit:
+    On Error Resume Next
+    If Not rsArchive Is Nothing Then rsArchive.Close
+    If Not rsAX Is Nothing Then rsAX.Close
+    Set rsArchive = Nothing
+    Set rsAX = Nothing
+    Set db = Nothing
+    Set frm = Nothing
+    Exit Function
+
+ErrorHandler:
+    MsgBox "Could not open the AX duplicate results window." & vbCrLf & _
+           "Error " & Err.Number & ": " & Err.Description, _
+           vbExclamation, "AX Duplicate Results"
+    Resume CleanExit
+
+End Function
+
+
+Private Function SUPP_AXD_FirstValue( _
+    ByVal rs As DAO.Recordset, _
+    ByVal fieldNames As Variant) As String
+
+    Dim i As Long
+    Dim value As String
+
+    For i = LBound(fieldNames) To UBound(fieldNames)
+        value = Trim$(Nz(rs.Fields(CStr(fieldNames(i))).Value, vbNullString))
+        If Len(value) > 0 Then
+            SUPP_AXD_FirstValue = value
+            Exit Function
+        End If
+    Next i
+
+End Function
+
+
+Private Function SUPP_AXD_FormExists(ByVal formName As String) As Boolean
+
+    On Error Resume Next
+    SUPP_AXD_FormExists = (Len(CurrentProject.AllForms(formName).Name) > 0)
+
+End Function
+
+
+Public Function SUPP_AXD_CopyCode(ByVal axCode As String) As Boolean
+
+    On Error GoTo CopyError
+
+    Dim frm As Access.Form
+    Dim ctl As Access.Control
+
+    Set frm = Screen.ActiveForm
+    Set ctl = frm.Controls("txtAXClipboard")
+
+    ctl.Value = axCode
+    ctl.SetFocus
+    ctl.SelStart = 0
+    ctl.SelLength = Len(axCode)
+    DoCmd.RunCommand acCmdCopy
+
+    SUPP_AXD_CopyCode = True
+    MsgBox "AX supplier code copied: " & axCode, _
+           vbInformation, "Copied"
+
+CleanExit:
+    Set ctl = Nothing
+    Set frm = Nothing
+    Exit Function
+
+CopyError:
+    MsgBox "Could not copy the AX supplier code." & vbCrLf & _
+           Err.Number & ": " & Err.Description, _
+           vbExclamation, "Copy AX Code"
+    Resume CleanExit
+
+End Function
+
+
+Public Function SUPP_AXD_CloseResults() As Boolean
+
+    On Error Resume Next
+    DoCmd.Close acForm, SUPP_AXD_FORM, acSaveNo
+    SUPP_AXD_CloseResults = True
+
+End Function
+
+
 '============================================================
 ' AX DUPLICATE CHECK
 '

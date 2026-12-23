@@ -620,8 +620,8 @@ Private Function SUPP_BVF_AddManualInputBox( _
     ctl.Locked = False
     ctl.Enabled = True
     ctl.TabStop = True
-    ctl.EnterKeyBehavior = False
-    ctl.MaxLength = maxLength
+    ctl.Properties("EnterKeyBehavior").Value = False
+    ctl.Properties("MaxLength").Value = maxLength
     ctl.BackStyle = 1
     ctl.BackColor = RGB(255, 255, 255)
     ctl.ForeColor = RGB(35, 48, 62)
@@ -652,7 +652,7 @@ Private Function SUPP_BVF_AddManualSaveButton( _
     ctl.Name = controlName
     ctl.Caption = captionText
     ctl.OnClick = "=SUPP_BVF_SaveManualPDFValues()"
-    ctl.Default = True
+    ctl.Properties("Default").Value = True
     ctl.TabStop = True
     ctl.FontName = "Calibri"
     ctl.FontSize = 9

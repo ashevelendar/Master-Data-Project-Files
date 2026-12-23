@@ -582,6 +582,8 @@ Public Sub SUPP_DiagnoseExternalSupplierForm()
     Dim filePath As String
     Dim fileURL As String
     Dim rowCount As Long
+    Dim tdf As DAO.TableDef
+    Dim fld As DAO.Field
 
     requestRef = Trim$(InputBox( _
         "Enter the supplier request reference:", _
@@ -602,6 +604,16 @@ Public Sub SUPP_DiagnoseExternalSupplierForm()
     Debug.Print String(90, "=")
 
     Set db = CurrentDb
+
+    'List the linked table's actual column names. SharePoint document
+    'libraries often expose the filename through a different field.
+    Set tdf = db.TableDefs("RequestFolders")
+    Debug.Print "REQUESTFOLDERS FIELD NAMES:"
+    For Each fld In tdf.Fields
+        Debug.Print "  [" & fld.Name & "]"
+    Next fld
+    Debug.Print String(90, "-")
+
     Set rs = db.OpenRecordset(sql, dbOpenSnapshot)
 
     Do While Not rs.EOF
